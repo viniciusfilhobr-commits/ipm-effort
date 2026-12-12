@@ -1,0 +1,181 @@
+{
+  "name": "ipm-esforco",
+  "version": "0.2.0",
+  "description": "IPM Effort: esforço e modelo por perfil de trabalho (Auto, Roteiro, Ideias, Geral e perfis locais), regras da pasta, subagentes por papel, guardas e barra. O juiz é o Haiku 5.5. Derivado do effortless (MIT).",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "perfil": {
+      "type": "string",
+      "title": "Perfil de trabalho",
+      "description": "auto: adivinha pelo pedido e pela pasta (padrão). roteiro: roteiro de vídeo curto, carrossel e legenda longa. ideias: ganchos, pautas, títulos e calendário. geral: sem regras da casa, o juiz decide.",
+      "default": "auto",
+      "options": [
+        "auto",
+        "roteiro",
+        "ideias",
+        "geral"
+      ]
+    },
+    "handoffSkill": {
+      "type": "string",
+      "title": "Skill de handoff (opcional)",
+      "description": "Skill ou comando de barra que escreve o handoff completo, como session-handoff. Se o campo estiver vazio, o IPM Effort escreve o handoff (confere o Git e salva HANDOFF.md). O handoff rápido sempre usa um fork rápido com o prompt embutido.",
+      "default": ""
+    },
+    "handoffAfter": {
+      "type": "string",
+      "title": "Depois do handoff (opção inicial)",
+      "description": "Opção inicial na barra de handoff. Depois, a barra lembra sua última escolha. continue: limpa o chat e segue o trabalho. confirm: limpa o chat, informa o andamento no novo chat e espera. copy: mantém o chat e copia o handoff.",
+      "default": "continue",
+      "options": [
+        "continue",
+        "confirm",
+        "copy"
+      ]
+    },
+    "effortBias": {
+      "type": "string",
+      "title": "Ajuste de esforço",
+      "description": "Vai de -2 (mais econômico) a 2 (mais capaz). Inclina as decisões em que o avaliador está em dúvida e preserva as decisões seguras. 0: segue a decisão do avaliador.",
+      "default": "0",
+      "options": [
+        "-2",
+        "-1",
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    "effortFloor": {
+      "type": "string",
+      "title": "Esforço mínimo",
+      "description": "O Auto nunca escolhe um esforço menor que este.",
+      "default": "low",
+      "options": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "effortCeiling": {
+      "type": "string",
+      "title": "Esforço máximo",
+      "description": "O Auto nunca escolhe um esforço maior que este.",
+      "default": "max",
+      "options": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "hide": {
+      "type": "string",
+      "title": "Itens desativados",
+      "description": "Separe por vírgulas: handoff (botão no rodapé), timer (contagem regressiva do cache), reason (linha do avaliador), swamp (alerta de contexto), hot (alerta de limite próximo), cold (alerta de cache frio). Campo vazio mostra tudo. A linha do avaliador fica desativada até ser ligada.",
+      "default": "reason"
+    },
+    "modelAuto": {
+      "type": "string",
+      "title": "Modelo mais barato quando compensa (experimental)",
+      "description": "on: um pedido que o avaliador considera simples pode rodar com um modelo mais barato (Haiku 5.5 ou Sonnet) quando a troca compensa, sem ultrapassar o modelo do chat. Isso raramente compensa num chat em uso, pois o outro modelo relê a conversa inteira. off (padrão): todos os pedidos rodam com o modelo do chat.",
+      "default": "off",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "helpers": {
+      "type": "string",
+      "title": "Esforço dos subagentes",
+      "description": "on: o avaliador escolhe o esforço de cada subagente antes de ele começar, para que uma busca rápida rode em low em vez de usar o esforço do chat. off (padrão): os subagentes usam o esforço do chat.",
+      "default": "off",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "orquestracao": {
+      "type": "string",
+      "title": "Sugerir orquestração",
+      "description": "on (padrão): quando o pedido parece um projeto de várias fases (site, sistema, mod, lote, campanha), o Claude propõe as fases, o título de cada sessão e o modelo e o esforço de cada uma, e espera o seu ok. off: nunca sugere.",
+      "default": "on",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "handoffButton": {
+      "type": "string",
+      "title": "Botão de handoff",
+      "description": "advised: o botão é Compactar e vira um botão Handoff destacado quando o Haiku indica que vale abrir um chat novo. always: o botão é sempre Handoff.",
+      "default": "advised",
+      "options": [
+        "advised",
+        "always"
+      ]
+    },
+    "compactWith": {
+      "type": "string",
+      "title": "Modelo para compactar",
+      "description": "haiku: o Haiku 5.5 escreve o resumo quando o chat é compactado, com custo bem menor. session: usa o próprio modelo do chat, como no Claude Code.",
+      "default": "haiku",
+      "options": [
+        "haiku",
+        "session"
+      ]
+    },
+    "swampAt": {
+      "type": "string",
+      "title": "Limite do alerta de contexto",
+      "description": "A barra de alerta aparece quando o contexto ocupa essa porcentagem da janela.",
+      "default": "70",
+      "options": [
+        "10",
+        "20",
+        "30",
+        "40",
+        "50",
+        "60",
+        "70",
+        "80"
+      ]
+    },
+    "appearance": {
+      "type": "string",
+      "title": "Aparência",
+      "description": "auto: usa painéis claros com o tema claro do Claude Code e escuros nos demais casos. dark e light fixam a aparência em escura ou clara, respectivamente.",
+      "default": "auto",
+      "options": [
+        "auto",
+        "dark",
+        "light"
+      ]
+    },
+    "theme": {
+      "type": "string",
+      "title": "Tema",
+      "description": "Cor de destaque dos elementos do IPM Effort. violet: violeta da marca. orange: laranja do Claude Code. rose: rosa de flor de cerejeira, com pétalas caindo. ipm: IPM (laranja).",
+      "default": "ipm",
+      "options": [
+        "violet",
+        "orange",
+        "rose",
+        "ipm"
+      ]
+    },
+    "layout": {
+      "type": "string",
+      "title": "Layout",
+      "description": "default: painel de controle acima do prompt com esforço, Auto, cache, contexto e handoff. minimal: botões pequenos no rodapé, sem painel.",
+      "default": "default",
+      "options": [
+        "default",
+        "minimal"
+      ]
+    }
+  }
+}

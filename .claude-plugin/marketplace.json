@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ipm-esforco-local",
+  "description": "Marketplace local do IPM Effort para Claude Code.",
+  "owner": {
+    "name": "VF Produções"
+  },
+  "plugins": [
+    {
+      "name": "ipm-esforco",
+      "description": "IPM Effort (fork local do effortless).",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
