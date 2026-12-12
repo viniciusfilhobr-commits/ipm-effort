@@ -2,6 +2,14 @@
 
 Derivado do effortless 1.72.1, © 2026 HeyCubit, licença MIT; ver LICENSE.
 
+## Instalação
+
+O repositório é privado: quem instala precisa ter acesso a ele no GitHub. No Claude Code 2.1.275 ou mais novo:
+
+```
+/plugin install ipm-esforco --marketplace viniciusfilhobr-commits/ipm-effort
+```
+
 Como no effortless, um juiz rápido (Haiku 5.5, com o seu login do Claude, sem chave) escolhe o esforço de cada mensagem,
 o mais inteligente pelo menor custo. As regras do perfil em uso ajustam só os casos conhecidos. O mod também oferece
 subagentes por papel, guardas, uma barra de status e o comando `/esforco`.
