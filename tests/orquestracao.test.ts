@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 import { contraste } from '../hooks/barra-ipm'
-import { namedEffort } from '../hooks/register'
+import { namedEffort, seloCelulas, seloLargura, seloPilulaSvg } from '../hooks/register'
+import { getTheme, isLight, setLight, setTheme, tint } from '../hooks/theme'
 import {
   encerraProposta as encerraPropostaP, idDoPlano as idDoPlanoP, instrucaoOrquestracao as instrucaoOrquestracaoP,
   lerEstadoFase as lerEstadoFaseP, lerLinhaFase as lerLinhaFaseP,
@@ -327,5 +328,28 @@ describe('orquestração · id da proposta e registros antigos', () => {
   test('o registro de estado exige o identificador do plano', () => {
     const registro = estadoDaFase({ area: 'Design', projeto: 'Loja', modelo: 'sonnet', esforco: 'medium' }, 'fechada', 0, '/proj')
     expect(lerEstadoFaseP(JSON.stringify({ ...registro, plano: '' }))).toBeUndefined()
+  })
+})
+
+describe('orquestração · a pílula do selo', () => {
+  test('a largura segue o rótulo e para no teto; o desenho é uma pílula inteira na cor do fundo', () => {
+    expect(seloCelulas('Projeto em fases')).toBe(16)
+    expect(seloCelulas('x'.repeat(200))).toBe(38)
+    const svg = seloPilulaSvg(16, '#FFFFFF')
+    expect(svg).toContain(`width="${seloLargura(16)}" height="19"`)
+    expect(svg).toContain('rx="9.5" fill="#FFFFFF"')
+  })
+
+  test('na aparência clara do tema IPM a pílula branca continua branca; a cobre segue o tema', () => {
+    const antes = { tema: getTheme(), claro: isLight() }
+    try {
+      setTheme('ipm')
+      setLight(true)
+      expect(tint(seloPilulaSvg(16, '#FFFFFF'))).toContain('fill="#FFFFFF"')
+      expect(seloPilulaSvg(16, '#C2500A')).not.toContain('data-keep')
+    } finally {
+      setTheme(antes.tema)
+      setLight(antes.claro)
+    }
   })
 })

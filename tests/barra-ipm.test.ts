@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'claude-code/testing'
-import { arteBarra, BARRA_IPM, BARRAS, BRILHO_BARRA, chaveBarra, contraste, FAIXA, LARANJA, marcaBranca, pontosBrancos } from '../hooks/barra-ipm'
+import { arteBarra, BARRA_IPM, BARRAS, BRILHO_BARRA, chaveBarra, CHAPADO, contraste, FAIXA, LARANJA, marcaBranca, pontosBrancos } from '../hooks/barra-ipm'
 import { MARK_SVG, X_IPM, xPath } from '../hooks/brand-mark'
 
 // O degradê da arte da marca, como está no BRAND_SVG do mod: as paradas violetas e o brilho.
@@ -17,6 +17,15 @@ describe('barra do tema IPM', () => {
     expect(FAIXA.fundo).toBe('#c2500a')
     expect(FAIXA.luz).toBe('#e8630c')
     for (const b of [LARANJA, FAIXA]) expect(b.texto).toBe('#ffffff')
+  })
+
+  test('a barra em uso é o cobre chapado: lisa, sem borda à vista, e todo texto passa 4,5:1', () => {
+    expect(BARRAS[BARRA_IPM]).toBe(CHAPADO)
+    expect(CHAPADO.semArte).toBe(true)
+    expect(CHAPADO.borda).toBe(CHAPADO.fundo)
+    for (const cor of [CHAPADO.texto, CHAPADO.apagado]) expect(contraste(cor, CHAPADO.fundo)).toBeGreaterThan(4.5)
+    // O selo é branco com o texto na cor do fundo.
+    expect(contraste(CHAPADO.fundo, '#ffffff')).toBeGreaterThan(4.5)
   })
 
   test('a arte leva o degradê para o laranja e não sobra violeta', () => {

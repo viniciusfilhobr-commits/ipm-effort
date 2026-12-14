@@ -1,6 +1,6 @@
 {
   "name": "ipm-esforco",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "IPM Effort: esforço e modelo por perfil de trabalho (Auto, Roteiro, Ideias, Geral e perfis locais), regras da pasta, subagentes por papel, guardas e barra. O juiz é o Haiku 5.5.",
   "author": {
     "name": "VF Produções"

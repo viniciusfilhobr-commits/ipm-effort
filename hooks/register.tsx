@@ -18,7 +18,7 @@ import {
   SELO_PROJETO, semLinhaFase, unirPlanos, validarOrquestracao, type EstadoFase, type EstadoNome, type Fase,
   type ParEfetivo, type Plano, type VinculoSessao,
 } from './orquestracao'
-import { arteBarra, BARRA_IPM, BARRAS, BRILHO_BARRA, chaveBarra, type ChaveCores, marcaBranca, pontosBrancos } from './barra-ipm'
+import { arteBarra, BARRA_IPM, type BarraIpm, BARRAS, BRILHO_BARRA, chaveBarra, type ChaveCores, marcaBranca, pontosBrancos } from './barra-ipm'
 
 // The ladders the two sliders walk, cheapest first.
 export const MODELS: { key: ModelKey; label: string; long: string; id: string }[] = [
@@ -54,7 +54,8 @@ function applyTheme() {
   CARD_HOVER_EDGE = neutral ? '#3b3b3b' : '#3b3b42'
   HOVER_BOX = neutral ? '#2b2b2b' : '#2b2b2f'
   // A barra de todo dia: no tema IPM, a faixa laranja do IPM; nos outros, as cores do painel.
-  const ipm = config.theme === 'ipm' ? BARRAS[BARRA_IPM] : null
+  const ipm: BarraIpm | null = config.theme === 'ipm' ? BARRAS[BARRA_IPM] : null
+  BAR_LISA = Boolean(ipm?.semArte)
   BAR_IPM = ipm !== null
   BAR_BG = ipm ? ipm.fundo : DASH_BG
   BAR_EDGE = ipm ? ipm.borda : DASH_EDGE
@@ -371,6 +372,8 @@ let BAR_ACCENT = ACCENT
 let BAR_FLASH = '#9b7bff'
 let BAR_CHAVE: ChaveCores | undefined
 let BAR_GLOW: readonly [string, string] | undefined
+/** A barra lisa do tema IPM: sem a arte e sem os brilhos de borda. */
+let BAR_LISA = false
 let BAR_PONTOS = (svg: string) => svg
 let BAR_DETAIL: { color?: string; dimColor?: boolean } = { dimColor: true }
 // O botão Compact/Handoff desenhado na barra: a borda quieta, o claro a que ele chega e o escuro do texto sobre o claro.
@@ -1601,6 +1604,20 @@ async function encerrarPropostaPendente($: EngineInterface, id: string, cancelad
     if (cancelada) resto.canceladas = [...new Set([...(resto.canceladas ?? []), proposta])]
     return { planos: [], ...resto }
   })
+}
+
+/** A pílula do selo: a largura em células segue o rótulo (o texto do app ocupa perto de 0,85 célula por letra em
+ * negrito), com teto para o rótulo longo truncar dentro dela em vez de empurrar o resto da barra. */
+const SELO_ALTURA = 19
+const SELO_TETO = 38
+export const seloCelulas = (rotulo: string): number => Math.min(SELO_TETO, Math.ceil([...rotulo].length * 0.85) + 2)
+export const seloLargura = (celulas: number): number => Math.round(celulas * 7.9) - 2
+export function seloPilulaSvg(celulas: number, fundo: string): string {
+  const w = seloLargura(celulas)
+  // A pílula branca fica sobre a faixa cobre, não sobre o painel: na aparência clara ela guarda o branco (data-keep),
+  // senão o tema a escurece e o rótulo cobre perde o contraste.
+  const guarda = fundo.toLowerCase() === '#ffffff' ? ' data-keep="1"' : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${SELO_ALTURA}" viewBox="0 0 ${w} ${SELO_ALTURA}"><rect${guarda} width="${w}" height="${SELO_ALTURA}" rx="${SELO_ALTURA / 2}" fill="${fundo}"/></svg>`
 }
 
 /** O selo da orquestração por fases: a fase desta sessão (com o par que roda de fato, quando difere), a contagem da
@@ -2994,7 +3011,6 @@ const WHATS_NEW_URL = `${REPO_URL}#readme`
 /** The site, the link Share copies for a friend. */
 const SITE_URL = REPO_URL
 /** Open a GitHub issue with the installed version in its body. */
-const REPORT_BUG_URL = `${REPO_URL}/issues/new`
 /** This install's version, read from its plugin.json at session start. */
 let ownVersion = ''
 const UPDATE_SNOOZE_MS = 24 * 3600_000
@@ -3083,9 +3099,9 @@ async function afterLoad($: EngineInterface) {
 }
 
 // A prévia e os controles de atualização só explicam como atualizar manualmente.
-const MANUAL_UPDATE = 'Busca de atualizações desligada. No terminal, rode claude plugin update ipm-esforco@ipm-esforco-local'
+const MANUAL_UPDATE = 'IPM Effort: as versões novas chegam pela atualização automática do marketplace (menu /plugin → Marketplaces). Para buscar agora, no terminal: claude plugin update ipm-esforco@ipm-esforco-local'
 function checkUpdateNow($: EngineInterface) {
-  $.ui.toast(MANUAL_UPDATE)
+  $.ui.toast(ownVersion ? `IPM Effort ${ownVersion} carregado. ${MANUAL_UPDATE.replace('IPM Effort: as', 'As')}` : MANUAL_UPDATE)
 }
 function runUpdate($: EngineInterface) {
   $.ui.toast(MANUAL_UPDATE)
@@ -3566,7 +3582,7 @@ async function dashboardBand($: EngineInterface, e: RenderInput<'AbovePrompt'>) 
           'Svg' in els && e.surface !== 'terminal' ? (
             <Box key="dash-handoff-wrap" flexShrink={0} flexDirection="row">
               {/* No glow while a reply runs: the band redraws then, and each redraw restarted the glow, so it flickered. */}
-              {HANDOFF_GLOW && handoffLoud() && !e.props.isWorking ? (
+              {HANDOFF_GLOW && !BAR_LISA && handoffLoud() && !e.props.isWorking ? (
                 <Box key="dash-glow" position="absolute" top={0} bottom={0} left={-2} right={-2} alignItems="center" justifyContent="center">
                   <els.Svg source={handoffGlowSvg(handoffGlowStep(handoffLevel()), nowMs, BAR_GLOW?.[0])} alt="" width={GLOW_W} height={GLOW_H} />
                 </Box>
@@ -3618,20 +3634,20 @@ async function dashboardBand($: EngineInterface, e: RenderInput<'AbovePrompt'>) 
   const wordColor = await effortFlash($, what, Boolean(v.judging), entering)
   glowReadAt = Date.now()
   const glowNow = (await $.clock.now().catch(() => nowMs)) + drawLead
-  const glowSource = Svg ? judgeGlowAt(judgeStartedAt, judgeEndedAt, glowNow, BAR_GLOW) : null
+  const glowSource = Svg && !BAR_LISA ? judgeGlowAt(judgeStartedAt, judgeEndedAt, glowNow, BAR_GLOW) : null
   if (glowSource && judgeEndedAt !== null) renderLog('fade', glowNow - Math.max(judgeEndedAt, judgeStartedAt + JUDGE_RISE_MS), drawLead, glowNow - drawLead - nowMs)
   return (
     <Box key="dash" position="relative" flexDirection="row" alignItems="center" paddingX={1} overflow="hidden"
       backgroundColor={BAR_BG} borderStyle="round" borderColor={BAR_EDGE}>
       {Svg ? (
         // Auto off: the art goes, so the bar reads as resting, not working.
-        v.auto ? (
+        v.auto && !BAR_LISA ? (
           <Box key="dash-art" position="absolute" top={-1} right={0} bottom={-1}>
             <Svg source={BAR_SVG} alt="IPM Effort" width={FROST_WIDTH * 2} height={FROST_HEIGHT * 2} />
           </Box>
         ) : null
       ) : null}
-      {Svg && v.auto && nowMs - autoOnAt < AUTO_GLOW_MS && renderLog('auto_on', nowMs - autoOnAt) ? (
+      {Svg && !BAR_LISA && v.auto && nowMs - autoOnAt < AUTO_GLOW_MS && renderLog('auto_on', nowMs - autoOnAt) ? (
         <Box key="dash-auto-glow" position="absolute" top={0} left={0} right={0} bottom={0}>
           <Svg source={inPhase(autoGlowSvg(v.auto, BAR_GLOW), nowMs - autoOnAt)} alt="" width={AUTO_GLOW_W} height={AUTO_GLOW_H} />
         </Box>
@@ -3667,11 +3683,25 @@ async function dashboardBand($: EngineInterface, e: RenderInput<'AbovePrompt'>) 
           {/* Orquestração por fases: o selo do projeto, a fase desta sessão ou a contagem da orquestradora. */}
           {(() => {
             const selo = seloAtual(BAR_IPM)
-            return selo ? (
+            if (!selo) return null
+            // No app, uma pílula desenhada com o rótulo por cima (o texto com fundo só faz retângulo). Sem imagem, o
+            // retângulo de antes.
+            const celulas = seloCelulas(selo.rotulo)
+            return Svg ? (
+              <Box key="dash-fases" flexShrink={0} marginLeft={1} flexDirection="row" alignItems="center">
+                <Box width={celulas} height={1} flexShrink={0} />
+                <Box position="absolute" top={0} bottom={0} left={0} right={0} alignItems="center" justifyContent="center">
+                  <Svg source={seloPilulaSvg(celulas, selo.fundo)} alt="" width={seloLargura(celulas)} height={SELO_ALTURA} />
+                </Box>
+                <Box position="absolute" top={0} bottom={0} left={1} right={1} alignItems="center" justifyContent="center">
+                  <Text key="dash-fases-selo" color={selo.texto} bold wrap="truncate">{selo.rotulo}</Text>
+                </Box>
+              </Box>
+            ) : (
               <Box key="dash-fases" flexShrink={1} minWidth={0} marginLeft={1}>
                 <Text key="dash-fases-selo" color={selo.texto} backgroundColor={selo.fundo} bold wrap="truncate">{` ${selo.rotulo} `}</Text>
               </Box>
-            ) : null
+            )
           })()}
           {/* While the judge decides: the progress bar's thinking dots, as a plain image (its CSS still runs, and a
               redraw does not restart it the way an interactive frame does). */}
@@ -5170,7 +5200,6 @@ Resultado salvo em ${out}.md e ${out}.json` }
       const headRow = (kids: unknown[]) => term
         ? <Box key="settings-head" flexDirection="row" flexWrap="wrap" justifyContent="space-between" columnGap={2}>{kids}</Box>
         : kids
-      const bugUrl = ownVersion ? `${REPORT_BUG_URL}?body=${encodeURIComponent(`IPM Effort v${ownVersion}`)}` : REPORT_BUG_URL
       // O fundo de pontos e brilhos: só no app, com o tema IPM e escuro. O texto de apoio ganha uma cor fixa sobre ele.
       const comFundo = !term && Boolean(Svg) && BAR_IPM && !APP_CLARO
       const apagado = comFundo ? FUNDO_APAGADO : DASH_DIM
@@ -5218,15 +5247,6 @@ Resultado salvo em ${out}.md e ${out}.json` }
           </Box>,
           <Box key="settings-actions" {...(term ? { flexShrink: 1, flexWrap: 'wrap', columnGap: 2 } : { position: 'absolute', top: 0, right: 2, height: 2.5, gap: 2 })} flexDirection="row" alignItems="center">
             <Button key="settings-check-update" plain dimColor={!comFundo} label="Buscar atualizações" onPress={() => checkUpdateNow($)} />
-            {/* A terminal without link support prints the whole address after the label, so there it copies instead. */}
-            {term ? (
-              <Button key="settings-bug" plain dimColor={!comFundo} label="Reportar um bug" onPress={async () => {
-                const r = await $.ui.copy({ text: bugUrl, surface: e.surface }).catch(() => ({ isCopied: false as const }))
-                $.ui.toast(r.isCopied ? `Link do relato de bug copiado: ${bugUrl}` : `IPM Effort: reporte um bug em ${bugUrl}`)
-              }} />
-            ) : (
-              <Text color="#9a9aa3"><Link href={bugUrl} label="Reportar um bug" /></Text>
-            )}
             {/* Grey and inert until something changed: there is nothing to save. */}
             {dirty ? (
               <Button key="settings-save" variant="primary" hotkey="s" label="Salvar" onPress={() => saveDraft($)} />

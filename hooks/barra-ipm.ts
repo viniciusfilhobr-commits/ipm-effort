@@ -24,6 +24,8 @@ export type BarraIpm = {
   hover: string
   /** A cor em que o nível novo pisca antes de voltar ao branco. */
   flash: string
+  /** Barra lisa: sem a arte da marca e sem os brilhos de borda. */
+  semArte?: boolean
 }
 
 /** A: o laranja da marca chapado, com um brilho claro à direita. */
@@ -54,10 +56,26 @@ export const FAIXA: BarraIpm = {
   flash: '#3a1503',
 }
 
-export const BARRAS = { laranja: LARANJA, faixa: FAIXA } as const
+/** C: o cobre chapado, sem arte nem brilho. O texto secundário também é branco (4,7:1 sobre o cobre) e se separa do
+ * principal só pelo peso. */
+export const CHAPADO: BarraIpm = {
+  nome: 'C · Cobre chapado',
+  fundo: '#c2500a',
+  luz: '#c2500a',
+  forca: 0,
+  brilho: '#c2500a',
+  borda: '#c2500a',
+  texto: '#ffffff',
+  apagado: '#ffffff',
+  hover: '#9e4008',
+  flash: '#3a1503',
+  semArte: true,
+}
+
+export const BARRAS = { laranja: LARANJA, faixa: FAIXA, chapado: CHAPADO } as const
 export type BarraNome = keyof typeof BARRAS
-/** A variante em uso: 'faixa'. A 'laranja' fica só para comparação. */
-export const BARRA_IPM: BarraNome = 'faixa'
+/** A variante em uso: 'chapado'. A 'laranja' e a 'faixa' ficam só para comparação. */
+export const BARRA_IPM: BarraNome = 'chapado'
 
 /** A arte da marca (o BRAND_SVG do mod) com a luz no laranja do IPM: as paradas violetas do degradê viram `luz`, mais
  * ou menos fortes, e o brilho vira `brilho`. As faíscas em estrela viram X pequenos do IPM (dois chevrons espelhados), no

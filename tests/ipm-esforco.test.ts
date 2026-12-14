@@ -2509,8 +2509,8 @@ describe('terminal bands', () => {
     // Title and buttons are in the flow, so a narrow window wraps them instead of drawing one over the other.
     expect(text).not.toMatch(/"key":"settings-(title|actions)"[^}]*"position":"absolute"/)
     expect(text).not.toContain('"href"')
-    await panel.press({ key: 'settings-bug' })
-    expect(copied[0]).toBe('https://github.com/viniciusfilhobr-commits/ipm-effort/issues/new?body=IPM%20Effort%20v0.2.0%2Bteste%26local')
+    expect(await panel.find({ key: 'settings-bug' })).toBeUndefined()
+    expect(text).not.toContain('Reportar um bug')
     // No terminal, os pontinhos: ◉ no escolhido, ○ nos outros, um clique escolhe.
     await panel.press({ key: 'settings-effort-low' })
     expect(await drawn(panel)).toContain('alterações por salvar')
@@ -2954,7 +2954,11 @@ describe('dashboard', () => {
     await step($)
     band = await $.ui.mount(DESK_BAND)
     expect((await band.find({ key: 'dash-handoff-h' }))?.props).toMatchObject({ hotkey: 'h' })
-    expect(await band.find({ key: 'dash-glow' })).toBeDefined()
+    // A barra lisa do tema IPM não tem brilho nem arte; nas outras, o brilho acende atrás do Handoff.
+    if (BARRAS[BARRA_IPM].semArte) {
+      expect(await band.find({ key: 'dash-glow' })).toBeUndefined()
+      expect(await band.find({ key: 'dash-art' })).toBeUndefined()
+    } else expect(await band.find({ key: 'dash-glow' })).toBeDefined()
     expect(await drawn(band)).toContain('Um handoff cairia bem: Task done, new topic')
     await band.unmount()
     // A later check that says no clears it again.
