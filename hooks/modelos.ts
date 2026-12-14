@@ -1,6 +1,6 @@
 import dados from './modelos-dados'
 
-// Regras do guia de escolha de modelos (data/effortless-modelos.json): detecta o tipo de tarefa pelo pedido e diz
+// Regras do guia de escolha de modelos (modelos-dados.ts): detecta o tipo de tarefa pelo pedido e diz
 // qual modelo cada classe (custo-benefício, mediano, melhor) indica. Só informa: nada aqui troca modelo nem esforço.
 
 export type Classe = 'custoBeneficio' | 'mediano' | 'melhor'

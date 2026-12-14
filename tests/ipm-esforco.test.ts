@@ -1,10 +1,10 @@
 import { describe, expect, mock, test as baseTest } from 'claude-code/testing'
 import type { On } from 'claude-code'
 import type { Engine } from 'claude-code/testing'
-import { helperFloor, namedEffort, hotVisible, looksLikeRedo, REDO_STAY_PROMPTS, routeWorth, syncPlan, tipped, bounded, handoffEvidence, parseHandoffAnswer, withJevKey, parseVerdict, capped, resetLabel, HANDOFF_PROMPT, handoffMessage, withAttachments, endsOnQuestion, keepsEffort, benchGrade, benchReport, judgeFailure, contextFrom, readConfig, asSpent, cacheColor, cacheLabel, cacheClock, cacheSafe, cacheTtlOf, mostlyCached, isFollowUp, parseJevAnswer, parseJevKey, savedText, forkOutcome, cartaoDoPainel, passoDoGuia, setupNext, setupBack, setupCounter, dashboardLines, flashColor, handoffGlowStep, weighted, handoffLook, isNewer, latestRelease, updateSnoozed, updateFailure, claudeCandidates, noClaudeHint, compactTranscript, judgeGlowSvg, judgeGlowAt, judgeBrightnessAt, JUDGE_RISE_MS, JUDGE_FADE_MS, JUDGE_STEP_MS, JUDGE_PIECE_MS } from '../hooks/register'
+import { helperFloor, namedEffort, hotVisible, looksLikeRedo, REDO_STAY_PROMPTS, routeWorth, tipped, bounded, handoffEvidence, parseHandoffAnswer, parseVerdict, capped, resetLabel, HANDOFF_PROMPT, handoffMessage, withAttachments, endsOnQuestion, keepsEffort, benchGrade, benchReport, contextFrom, readConfig, asSpent, cacheColor, cacheLabel, cacheClock, cacheSafe, cacheTtlOf, mostlyCached, isFollowUp, savedText, forkOutcome, cartaoDoPainel, passoDoGuia, setupNext, setupBack, setupCounter, dashboardLines, flashColor, handoffGlowStep, weighted, handoffLook, isNewer, latestRelease, updateSnoozed, updateFailure, claudeCandidates, noClaudeHint, compactTranscript, judgeGlowSvg, judgeGlowAt, judgeBrightnessAt, JUDGE_RISE_MS, JUDGE_FADE_MS, JUDGE_STEP_MS, JUDGE_PIECE_MS } from '../hooks/register'
 import { ART_COLUMNS, artFrame, artPixel, MOVING } from '../hooks/art'
 import { isLight, lightHex, lightProps, setLight, setTheme, themedEls, themedSvg, tint, tintHex } from '../hooks/theme'
-import { importsOf, moduleLinks, moduleOf, relPath, withTouch } from '../hooks/agents'
+import { importsOf, moduleLinks, moduleOf, relPath, relPathIn, withTouch } from '../hooks/agents'
 import { afterPrompt, currentStep, phaseAtTurnEnd, progressShare, progressShows, progressTitle, soundArgv, stepNumber, stepsFromTodos, withTaskCreated, withTaskUpdated } from '../hooks/progress'
 import { BARRA_IPM, BARRAS } from '../hooks/barra-ipm'
 
@@ -26,6 +26,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 10,
     bodyColumns: 100,
@@ -34,14 +35,10 @@ const BAND = {
   },
 } as const
 
-const USAGE = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+const comando = { command: 'esforco', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
+const settle = () => new Promise(resolve => setTimeout(resolve, 30))
 
-/** A TypeSafe System One reply: Jev's choice for effort and model, sure as given. */
-const jevReply = (effort: string, sure = 0.9, model = 'opus') =>
-  JSON.stringify({
-    answers: { effort: { choice: effort, confidence: sure }, model: { choice: model, confidence: 0.8 } },
-    usage: { input_tokens: 480, output_tokens: 54 },
-  })
+const USAGE = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
 
 /** Haiku as the judge answers this reply, and counts how often it was asked. */
 function judgeSays(on: On, text: string) {
@@ -56,7 +53,7 @@ function judgeSays(on: On, text: string) {
 /** What sits beneath the plugins in a session: the prompt goes through, the status line takes text. */
 function engine(on: On, env: Record<string, string> = {}, sessionModel = 'claude-opus-5-5', said: { role: string; text: string }[] = [], store: Record<string, unknown> = {}) {
   mock.store(on, store)
-  mock.env(on, { EFFORTLESS_MODEL_UI: '1', ...env })
+  mock.env(on, { IPM_EFFORT_MODEL_UI: '1', ...env })
   on('prompt.submit', (_$, e) => ({ text: e.text }))
   on('ui.status', () => ({ value: undefined }))
   on('session.messages', () => ({ value: said }) as never)
@@ -273,7 +270,7 @@ describe('manual effort', () => {
 })
 
 describe('model in use', () => {
-  // fork pt: hooks classic.* removidos (falhava já no effortless-pt)
+  // fork pt: hooks classic.* removidos
   test.skip('a switch in the app moves the band, and effort applies to the new model at once', { options: { modelAuto: 'off' } } as never, async ($, on) => {
     engine(on)
     judgeSays(on, '{"model":"haiku","effort":"low","why":"kort"}')
@@ -612,8 +609,8 @@ describe('footer text', () => {
     await rows.unmount()
   })
 
-  test('the model row is paused: effort only, unless EFFORTLESS_MODEL_UI=1', async ($, on) => {
-    engine(on, { EFFORTLESS_MODEL_UI: '0' })
+  test('the model row is paused: effort only, unless IPM_EFFORT_MODEL_UI=1', async ($, on) => {
+    engine(on, { IPM_EFFORT_MODEL_UI: '0' })
     const ui = await $.ui.mount({ plugin: 'ipm-esforco', surface: 'terminal', ...BAND })
     expect(await ui.find({ key: 'e-high' })).toBeDefined()
     expect(await ui.find({ key: 'm-opus' })).toBeUndefined()
@@ -629,22 +626,6 @@ describe('helpers', () => {
     expect(cacheSafe('claude-fable-5-1')).toBe(false)
     expect(cacheSafe('claude-opus-4-8')).toBe(false)
     expect(cacheSafe('claude-opus-5')).toBe(false)
-  })
-
-  test('parseJevKey reads the key line, quoted or not, and nothing else', () => {
-    expect(parseJevKey('TYPESAFE_API_KEY=abc')).toBe('abc')
-    expect(parseJevKey('X=1\n  TYPESAFE_API_KEY = "q w" \n')).toBe('q w')
-    expect(parseJevKey('TYPESAFE_API_KEY=')).toBeUndefined()
-    expect(parseJevKey('OTHER=1')).toBeUndefined()
-  })
-
-  test('parseJevAnswer: a sure answer wins, an unsure one keeps the current effort, junk is nothing', () => {
-    const current = { model: 'opus' as const, effort: 'high' as const, why: '', by: 'manual' as const }
-    expect(parseJevAnswer(jevReply('low', 0.9), current)?.effort).toBe('low')
-    expect(parseJevAnswer(jevReply('low', 0.4), current)?.effort).toBe('high')
-    expect(parseJevAnswer(jevReply('low', 0.4), null)?.effort).toBe('low')
-    expect(parseJevAnswer(jevReply('turbo'), current)).toBeUndefined()
-    expect(parseJevAnswer('nope', current)).toBeUndefined()
   })
 })
 
@@ -700,7 +681,7 @@ describe('named level', () => {
 describe('state from an older version', () => {
   test('the pre-0.2.0 tally { requests, actual, baseline } reads as an empty tally, never throws', () => {
     const old = { requests: 3, actual: 900, baseline: 1500 } as never
-    expect(asSpent(old).judge).toEqual({ jev: 0, haiku: 0, ms: 0, tokens: 0 })
+    expect(asSpent(old).judge).toEqual({ haiku: 0, ms: 0, tokens: 0 })
     expect(asSpent(old).byEffort).toEqual({})
     expect(() => savedText(old)).not.toThrow()
     expect(asSpent(undefined).prompts).toBe(0)
@@ -1017,33 +998,7 @@ describe('band', () => {
 })
 
 describe('review fixes', () => {
-  test('a Jev endpoint that never answers holds the prompt only for the timeout, then Haiku judges', { options: { judge: 'auto' } } as never, async ($, on) => {
-    engine(on, { TYPESAFE_API_KEY: 'k' })
-    const mocked = mock.clock(on)
-    const asked = judgeSays(on, '{"model":"sonnet","effort":"low","why":"x"}')
-    on('http.fetch', () => new Promise(() => undefined) as never)
-    const sent = recordSteps(on)
-
-    const submitted = $.prompt.submit({ text: 'hej', wait: false, origin: { kind: 'composer' } })
-    await mocked.advance(3500)
-    await submitted
-    await step($, 'high')
-
-    expect(asked.length).toBe(1)
-    expect(sent[0].effort).toBe('low')
-  })
-
-  test('Jev answering with an error status falls through to Haiku', { options: { judge: 'auto' } } as never, async ($, on) => {
-    engine(on, { TYPESAFE_API_KEY: 'k' })
-    mock.clock(on)
-    const asked = judgeSays(on, '{"model":"sonnet","effort":"low","why":"x"}')
-    on('http.fetch', () => ({ value: { status: 500, ok: false, headers: {}, text: 'boom' } }))
-
-    await $.prompt.submit({ text: 'hej', wait: false, origin: { kind: 'composer' } })
-    expect(asked.length).toBe(1)
-  })
-
-  // fork pt: hooks classic.* removidos (falhava já no effortless-pt)
+  // fork pt: hooks classic.* removidos
   test.skip('a model switch that changes the engine effort is not read as you choosing, Auto stays on', async ($, on) => {
     engine(on)
     judgeSays(on, '{"model":"sonnet","effort":"low","why":"simple"}')
@@ -1091,21 +1046,14 @@ describe('review fixes', () => {
 })
 
 describe('judge choice (plugin settings)', () => {
-  const chat = (content: string) =>
-    JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 300, completion_tokens: 20 } })
-
   test('readConfig: o juiz é sempre o Haiku (juiz só Claude), o perfil vem em Auto, a orquestração ligada, valores aparados', () => {
-    // Juiz só Claude: qualquer valor salvo, até 'jev', vira o Haiku, e a chave fica vazia.
     expect(readConfig(undefined).judge).toBe('haiku')
     expect(readConfig({ judge: 'gpt' }).judge).toBe('haiku')
     expect(readConfig({ judge: 'custom' }).judge).toBe('haiku')
-    expect(readConfig({ judge: ' jev ', typesafeKey: 'k' }).judge).toBe('haiku')
-    expect(readConfig({ typesafeKey: 'k' }).typesafeKey).toBe('')
     expect(readConfig({ perfil: ' roteiro ' }).perfil).toBe('roteiro')
     expect(readConfig({ perfil: 'outro' }).perfil).toBe('auto')
     expect(readConfig({})).toEqual({
       judge: 'haiku',
-      typesafeKey: '',
       handoffSkill: '',
       handoffAfter: 'continue',
       bias: 0,
@@ -1131,8 +1079,8 @@ describe('judge choice (plugin settings)', () => {
     })
   })
 
-  test('haiku: a TypeSafe key in the environment is not used', { options: { judge: 'haiku' } } as never, async ($, on) => {
-    engine(on, { TYPESAFE_API_KEY: 'k' })
+  test('haiku: judging runs without HTTP requests', { options: { judge: 'haiku' } } as never, async ($, on) => {
+    engine(on)
     mock.clock(on)
     const asked = judgeSays(on, '{"model":"sonnet","effort":"low","why":"x"}')
     let fetched = 0
@@ -1203,14 +1151,14 @@ describe('model-aware effort', () => {
 })
 
 describe('keys', () => {
-  test('auto never opens ~/.config/jev/.env: it judges with Haiku', async ($, on) => {
+  test('auto judges with Haiku without reading .env files', async ($, on) => {
     engine(on, { USERPROFILE: 'C:/Users/x' })
     mock.clock(on)
     const asked = judgeSays(on, '{"model":"sonnet","effort":"low","why":"x"}')
     const read: string[] = []
     on('fs.read', (_$, e) => {
       read.push(e.path)
-      return { value: 'TYPESAFE_API_KEY=secret' } as never
+      return { value: '' } as never
     })
     await $.prompt.submit({ text: 'hello there', wait: false, origin: { kind: 'composer' } })
     expect(read.filter(path => path.includes('.env'))).toEqual([])
@@ -1287,13 +1235,12 @@ describe('setup guide', () => {
     const said = toasts(on)
     await start($, on)
     const band = await $.ui.mount(DESK)
-    // 1/3 o perfil: Auto recomendado e cheio; sem o arquivo local, Vídeo não aparece. Nada do Jev.
+    // 1/3 o perfil: Auto recomendado e cheio; sem o arquivo local, Vídeo não aparece.
     expect(await band.find({ key: 'setup-perfil-auto' })).toBeDefined()
     expect(await band.find({ key: 'setup-perfil-roteiro' })).toBeDefined()
     expect(await band.find({ key: 'setup-perfil-ideias' })).toBeDefined()
     expect(await band.find({ key: 'setup-perfil-geral' })).toBeDefined()
     expect(await band.find({ key: 'setup-perfil-video' })).toBeUndefined()
-    expect(await band.find({ key: 'setup-jev' })).toBeUndefined()
     expect(await band.find({ key: 'setup-haiku' })).toBeUndefined()
     expect(await band.find({ key: 'setup-custom' })).toBeUndefined()
     expect(await band.find({ key: 'setup-back' })).toBeUndefined()
@@ -1304,7 +1251,7 @@ describe('setup guide', () => {
     expect(await drawn(band)).toContain('IPM Effort · configuração  1/3')
     expect(await drawn(band)).toContain('Para que você vai usar?')
     expect(await drawn(band)).toContain('Auto (recomendado)')
-    expect(await drawn(band)).not.toContain('Jev')
+    expect(await drawn(band)).not.toContain('Chave de API')
     // The right side: a still SVG (every click redraws the band, and a redrawn animation flickers) with the gradient.
     const first = await drawn(band)
     expect(first).toContain('"type":"Svg"')
@@ -1313,7 +1260,7 @@ describe('setup guide', () => {
     await band.press({ key: 'setup-perfil-ideias' })
     // Nothing is saved yet: each saved setting reloads the plugin and puts a notice in the chat.
     expect(set).toEqual([])
-    expect(said.join(' ')).not.toContain('Jev')
+    expect(said).toEqual([])
 
     // 2/4 the lean: each stop is named and says what it does; the track lights toward the marker.
     expect(await drawn(band)).toContain('2/3')
@@ -1347,7 +1294,7 @@ describe('setup guide', () => {
     await band.unmount()
     await noBand($, DESK)
 
-    // A new session: the guide stays closed; /effortless setup opens it again.
+    // A new session: the guide stays closed; /esforco setup opens it again.
     await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true } as never)
     await noBand($, DESK)
     await $.command.run({ command: 'esforco', args: 'setup' })
@@ -1371,16 +1318,6 @@ describe('setup guide', () => {
     expect(await footer.find({ key: 'setup' })).toBeUndefined()
     expect(await footer.find({ key: 'settings' })).toBeDefined()
     await footer.unmount()
-  })
-
-})
-
-describe('judge failures are said', () => {
-  test('judgeFailure names the cause', () => {
-    expect(judgeFailure('Jev', 402)).toContain('sem créditos')
-    expect(judgeFailure('Jev', 429)).toContain('limite de requisições')
-    expect(judgeFailure('Jev', 401)).toContain('recusou a chave')
-    expect(judgeFailure('Jev', 'timeout')).toContain('não respondeu')
   })
 
 })
@@ -1449,15 +1386,6 @@ describe('short answers to a question', () => {
     said.push({ role: 'assistant', text: 'Done. Should I archive the old branch?' })
     await $.prompt.submit({ text: 'yes', wait: false, origin: { kind: 'composer' } })
     expect(asked.length).toBe(2)
-  })
-
-  test('Jev unsure: Haiku makes the call', { options: { judge: 'auto' } } as never, async ($, on) => {
-    engine(on, { TYPESAFE_API_KEY: 'k' }, 'claude-sonnet-5-5')
-    mock.clock(on)
-    const asked = judgeSays(on, '{"model":"sonnet","effort":"low","why":"x"}')
-    on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: jevReply('high', 0.3, 'sonnet') } }))
-    await $.prompt.submit({ text: 'could you show me the last five commits', wait: false, origin: { kind: 'composer' } })
-    expect(asked.length).toBe(1)
   })
 })
 
@@ -1647,7 +1575,7 @@ describe('handoff', () => {
 
   function handoffEngine(on: On, said: { role: string; text: string }[] = []) {
     mock.store(on)
-    mock.env(on, { EFFORTLESS_MODEL_UI: '1' })
+    mock.env(on, { IPM_EFFORT_MODEL_UI: '1' })
     on('ui.status', () => ({ value: undefined }))
     on('session.messages', () => ({ value: said }) as never)
     on('session.model', () => ({ value: 'claude-opus-5-5' }))
@@ -1861,7 +1789,7 @@ describe('handoff', () => {
 
   test('the handoff is written by a fork: no turn in the chat, then cleared and sent', async ($, on) => {
     mock.store(on)
-    mock.env(on, { EFFORTLESS_MODEL_UI: '1' })
+    mock.env(on, { IPM_EFFORT_MODEL_UI: '1' })
     on('ui.status', () => ({ value: undefined }))
     on('session.messages', () => ({ value: [] }) as never)
     on('session.model', () => ({ value: 'claude-opus-5-5' }))
@@ -1899,7 +1827,7 @@ describe('handoff', () => {
   test('without a fork (no reply yet, or it failed) the handoff is written as a turn, then cleared and sent', async ($, on) => {
     // engine() without its prompt.submit, so this test can see what the mod sends.
     mock.store(on)
-    mock.env(on, { EFFORTLESS_MODEL_UI: '1' })
+    mock.env(on, { IPM_EFFORT_MODEL_UI: '1' })
     on('ui.status', () => ({ value: undefined }))
     on('session.messages', () => ({ value: [] }) as never)
     on('session.model', () => ({ value: 'claude-opus-5-5' }))
@@ -1933,7 +1861,7 @@ describe('handoff', () => {
 
   test('a fork that writes nothing says why: in a toast and in /esforco debug, and the turn takes over', async ($, on) => {
     mock.store(on)
-    mock.env(on, { EFFORTLESS_MODEL_UI: '1' })
+    mock.env(on, { IPM_EFFORT_MODEL_UI: '1' })
     on('ui.status', () => ({ value: undefined }))
     on('session.messages', () => ({ value: [] }) as never)
     on('session.model', () => ({ value: 'claude-opus-5-5' }))
@@ -2247,7 +2175,7 @@ describe('running hot and judge down', () => {
 })
 
 describe('settings panel', () => {
-  test('the slider tips only close calls; floor and ceiling clamp; the key line is set in place', () => {
+  test('the slider tips only close calls; floor and ceiling clamp', () => {
     expect(tipped('medium', 0.6, 1)).toBe('high')
     expect(tipped('medium', 0.9, 1)).toBe('medium')
     expect(tipped('medium', 0.8, 1)).toBe('medium')
@@ -2257,8 +2185,6 @@ describe('settings panel', () => {
     expect(tipped('medium', undefined, 2)).toBe('medium')
     expect(bounded('low', 'medium', 'max')).toBe('medium')
     expect(bounded('max', 'low', 'high')).toBe('high')
-    expect(withJevKey('A=1\nTYPESAFE_API_KEY=old\n', 'new')).toBe('A=1\nTYPESAFE_API_KEY=new\n')
-    expect(withJevKey('A=1', 'new')).toBe('A=1\nTYPESAFE_API_KEY=new\n')
     expect(parseVerdict('{"model":"opus","effort":"high","sure":0.7,"why":"x"}')?.sure).toBe(0.7)
   })
 
@@ -2562,6 +2488,9 @@ describe('terminal bands', () => {
   test('Settings in a narrow terminal: the one page keeps its text, the header wraps, the bug link copies', async ($, on) => {
     engine(on)
     mock.clock(on)
+    on('fs.read', (_$, e) => ({
+      value: String(e.path).endsWith('plugin.json') ? JSON.stringify({ version: '0.2.0+teste&local' }) : '',
+    } as never))
     const copied: string[] = []
     on('ui.copy', (_$, e) => {
       copied.push(e.text)
@@ -2581,8 +2510,8 @@ describe('terminal bands', () => {
     expect(text).not.toMatch(/"key":"settings-(title|actions)"[^}]*"position":"absolute"/)
     expect(text).not.toContain('"href"')
     await panel.press({ key: 'settings-bug' })
-    expect(copied[0]).toContain('heycubit.github.io/effortless/report/')
-    // No terminal, os pontinhos do effortless: ◉ no escolhido, ○ nos outros, um clique escolhe.
+    expect(copied[0]).toBe('https://github.com/viniciusfilhobr-commits/ipm-effort/issues/new?body=IPM%20Effort%20v0.2.0%2Bteste%26local')
+    // No terminal, os pontinhos: ◉ no escolhido, ○ nos outros, um clique escolhe.
     await panel.press({ key: 'settings-effort-low' })
     expect(await drawn(panel)).toContain('alterações por salvar')
     expect(JSON.stringify(await panel.find({ key: 'settings-effort-low' }))).toContain('◉ Low')
@@ -2810,7 +2739,7 @@ describe('dashboard', () => {
     const sent = recordSteps(on)
     await start($, on)
     await closeSetup($, DESK_BAND)
-    // The other chat: Low picked by hand in effortless, so Auto went off and the pick is kept for the next chat.
+    // The other chat: Low picked by hand in IPM Effort, so Auto went off and the pick is kept for the next chat.
     const rows = await $.ui.mount({ plugin: 'ipm-esforco', surface: 'terminal', ...BAND } as never)
     await rows.press({ key: 'e-low' })
     await rows.unmount()
@@ -3131,7 +3060,7 @@ describe('a chat opened again', () => {
     await guide.unmount()
   }
 
-  // fork pt: hooks classic.* removidos (falhava já no effortless-pt)
+  // fork pt: hooks classic.* removidos
   test.skip('two hours after its last response: the cache shows cold at once', async ($, on) => {
     engine(on)
     on('session.usage', () => ({ value: { context: { tokens: 500_000, window: 1_000_000, percent: 50 } } }) as never)
@@ -3154,7 +3083,7 @@ describe('a chat opened again', () => {
     await noBand($, DESK_BAND)
   })
 
-  // fork pt: hooks classic.* removidos (falhava já no effortless-pt)
+  // fork pt: hooks classic.* removidos
   test.skip('ten minutes after: the countdown goes on from where it was, no cold band', async ($, on) => {
     engine(on)
     mock.clock(on)
@@ -3293,7 +3222,6 @@ describe('updates', () => {
     })
     return { clock, ran, envs, commands, commandArgs, copied }
   }
-  const settle = () => new Promise(resolve => setTimeout(resolve, 30))
   /** Through the setup guide a first session opens, which takes the band before any card. */
   async function pastSetup(ui: { find: (q: { key: string }) => Promise<unknown>; press: (q: { key: string }) => Promise<unknown> }) {
     for (let i = 0; i < 6 && (await ui.find({ key: 'setup-close' })); i++)
@@ -3461,16 +3389,30 @@ describe('updates', () => {
     await ui.unmount()
   })
 
-  // fork IPM: atualização pelo upstream desligada
-  test.skip('syncPlan copies the installed version over the running cache folder, and nowhere else', () => {
-    const oldDir = 'C:\\Users\\x\\.claude\\plugins\\cache\\ipm-esforco-dev\\ipm-esforco\\1.57.0'
-    const newDir = 'C:\\Users\\x\\.claude\\plugins\\cache\\ipm-esforco-dev\\ipm-esforco\\1.59.0'
-    expect(syncPlan(oldDir, newDir)?.slice(0, 3)).toEqual(['robocopy', newDir, oldDir])
-    expect(syncPlan('/h/.claude/plugins/cache/m/ipm-esforco/1.0.0', '/h/.claude/plugins/cache/m/ipm-esforco/1.0.1')).toEqual(['cp', '-R', '/h/.claude/plugins/cache/m/ipm-esforco/1.0.1/.', '/h/.claude/plugins/cache/m/ipm-esforco/1.0.0'])
-    // The same folder, nothing installed, or a working copy outside the cache: nothing is written.
-    expect(syncPlan(newDir, newDir)).toBeUndefined()
-    expect(syncPlan(oldDir, undefined)).toBeUndefined()
-    expect(syncPlan('C:\\Users\\x\\Documents\\ipm-esforco', newDir)).toBeUndefined()
+  test('a busca e a prévia só informam o comando manual', DESK, async ($, on) => {
+    const w = world(on, { installed: '1.0.0', latest: '1.0.1' })
+    const toasts: string[] = []
+    on('ui.toast', (_$, e) => {
+      toasts.push(e.text)
+      return { value: undefined } as never
+    })
+    const manual = 'claude plugin update ipm-esforco@ipm-esforco-local'
+    await $.command.run({ ...comando, args: 'settings' })
+    const panel = await $.ui.mount(DESK_BAND)
+    await panel.press({ key: 'settings-check-update' })
+    expect(await drawn(panel)).not.toContain('Atualizado')
+    await panel.press({ key: 'settings-close' })
+    await panel.unmount()
+    await $.command.run({ ...comando, args: 'card offer' })
+    const ui = await $.ui.mount(DESK_BAND)
+    await ui.press({ key: 'update-go' })
+    expect(await drawn(ui)).not.toContain('Atualizado')
+    expect((await $.command.run({ ...comando, args: 'update' })).text).toContain(manual)
+    await settle()
+    expect(toasts.filter(t => t.includes(manual))).toHaveLength(3)
+    expect(w.ran).toEqual([])
+    expect(w.commands).not.toContain('/reload-plugins')
+    await ui.unmount()
   })
 
   // fork IPM: atualização pelo upstream desligada
@@ -3499,8 +3441,8 @@ describe('updates', () => {
     expect(text).toContain('Dar estrela no GitHub')
     await ui.press({ key: 'update-share-go' })
     await settle()
-    expect(w.copied).toEqual(['https://heycubit.github.io/effortless/'])
-    expect(text).toContain('github.com/HeyCubit/effortless')
+    expect(w.copied).toEqual(['https://github.com/viniciusfilhobr-commits/ipm-effort'])
+    expect(text).toContain('github.com/viniciusfilhobr-commits/ipm-effort')
     await ui.unmount()
   })
 
@@ -3628,7 +3570,7 @@ describe('updates', () => {
     await settle()
     const steps = w.ran.map((r, i) => [r, w.envs[i]] as const).filter(([r]) => r.startsWith('claude plugin'))
     expect(steps.slice(-2).map(([r]) => r)).toEqual(['claude plugin marketplace update ipm-esforco-local', 'claude plugin update ipm-esforco@ipm-esforco-local'])
-    for (const [, env] of steps) expect(env).toMatchObject({ GIT_CONFIG_KEY_0: 'url.https://github.com/HeyCubit/.insteadOf', GIT_CONFIG_VALUE_0: 'git@github.com:HeyCubit/' })
+    for (const [, env] of steps) expect(env).toMatchObject({ GIT_CONFIG_KEY_0: 'url.https://github.com/viniciusfilhobr-commits/ipm-effort.insteadOf', GIT_CONFIG_VALUE_0: 'git@github.com:viniciusfilhobr-commits/ipm-effort' })
     await ui.unmount()
   })
 
@@ -3836,6 +3778,7 @@ describe('agent panel', () => {
     on('tool.call', () => ({ result: 'ok', isError: false }) as never)
     on('fs.read', () => ({ value: "import { a } from '../types'" }) as never)
     on('session.root', () => ({ value: '/proj' }) as never)
+    on('fs.stat', (_$, e) => ({ value: { kind: e.path === '/proj' ? 'dir' : 'file', realPath: e.path } }) as never)
     await start($, on)
     await $.tool.call({ tool: 'Read', file_path: '/proj/hooks/x.ts' } as never)
     await $.command.run({ command: 'esforco', args: 'agents' })
@@ -3846,9 +3789,46 @@ describe('agent panel', () => {
     await pane.unmount()
   })
 
+  test('o mapa só relê arquivos resolvidos dentro da raiz real da sessão', async ($, on) => {
+    on('tool.call', () => ({ result: 'ok', isError: false }) as never)
+    on('session.root', () => ({ value: '/proj' }) as never)
+    const reads: string[] = []
+    on('fs.read', (_$, e) => {
+      reads.push(String(e.path))
+      return { value: '' } as never
+    })
+    on('fs.stat', (_$, e) => {
+      const realPath = !e.resolve ? undefined : e.path === '/proj' ? '/real'
+        : e.path === '/proj/hooks/x.ts' ? '/real/hooks/x.ts'
+        : e.path === '/proj/link.ts' ? '/real-fora/y.ts' : undefined
+      return { value: { kind: e.path === '/proj' ? 'dir' : 'file', realPath } } as never
+    })
+    await start($, on)
+    reads.length = 0
+    for (const file_path of ['../x.ts', '..\\x.ts', '/proj/../x.ts', '/proj2/x.ts', '/Proj/x.ts', 'link.ts', 'sem-destino.ts', './src/../hooks/x.ts']) {
+      await $.tool.call({ tool: 'Read', file_path } as never)
+    }
+    expect(reads.filter(p => p.endsWith('.ts'))).toEqual(['/real/hooks/x.ts'])
+    expect(importsOf('a.ts', "import x from '../fora'")).toEqual([])
+    expect(importsOf('a.py', 'from ..fora import x')).toEqual([])
+    expect(relPath('C:fora.ts', 'C:/proj')).toBeNull()
+    expect(relPath('C:\\proj\\..\\fora.ts', 'C:/proj')).toBeNull()
+    expect(relPath('D:/proj/x.ts', 'C:/proj')).toBeNull()
+    expect(relPath('a.ts', '')).toBeNull()
+  })
+
   test('imports, folders and links between parts', () => {
     expect(relPath('C:\\proj\\hooks\\a.ts', 'C:/proj')).toBe('hooks/a.ts')
     expect(relPath('/elsewhere/a.ts', '/proj')).toBeNull()
+    // POSIX: barra invertida é nome, não separador; nunca vira outro arquivo.
+    expect(relPathIn('/proj/dir\\x.ts', '/proj')).toBeNull()
+    expect(relPathIn('dir\\x.ts', '/proj')).toBeNull()
+    expect(relPathIn('/proj/dir/x.ts', '/proj')).toBe('dir/x.ts')
+    // Windows: na raiz e nos caminhos de arquivo a barra invertida segue separador.
+    expect(relPathIn('C:\\proj\\src\\main.js', 'C:\\proj')).toBe('src/main.js')
+    // Import com barra invertida é ignorado nas duas plataformas: nunca liga ao arquivo errado.
+    expect(importsOf('src/main.js', "const u = require('./lib\\\\util.js')")).toEqual([])
+    expect(importsOf('src/main.js', "const u = require('./lib/util.js')")).toEqual(['src/lib/util'])
     expect(importsOf('hooks/a.tsx', "import x from './b'\nimport type { T } from '../types'")).toEqual(['hooks/b', 'types'])
     expect(importsOf('pkg/mod.py', 'from .util import x\nimport os')).toEqual(['pkg/util', 'os'])
     expect(moduleOf('docs/agent-panel/mockups/x.mjs')).toBe('docs/agent-panel')
@@ -3938,7 +3918,6 @@ describe('theme', () => {
 })
 
 describe('compatibilidade dos perfis', () => {
-  const comando = { command: 'esforco', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
   test('antes do primeiro pedido, o guia e a barra usam o Vídeo recuperado do store', async ($, on) => {
     engine(on, { HOME: '/casa' }, undefined, [], { savedSettings: { perfil: 'video', layout: 'minimal' } })
     mock.clock(on)
@@ -3975,11 +3954,18 @@ describe('compatibilidade dos perfis', () => {
     await band.unmount()
   })
 
-  test('fila antiga só grava campos atuais e o cartão de juiz volta ao painel', async ($, on) => {
+  test('settings legados usam Haiku, ignoram a chave e só gravam campos atuais', async ($, on) => {
+    const legado = { judge: 'jev', typesafeKey: 'exemplo-inerte' }
+    const atual = readConfig(legado)
+    expect(atual.judge).toBe('haiku')
+    expect('typesafeKey' in atual).toBe(false)
+    const contagem = { haiku: 2, ms: 100, tokens: 50 }
+    expect(asSpent({ judge: { ...contagem, jev: 3 } }).judge).toEqual(contagem)
+    expect(passoDoGuia(legado.judge)).toBe('perfil')
     expect(cartaoDoPainel('judge')).toBeNull()
     engine(on, {}, undefined, [], {
-      savedSettings: { judge: 'jev', typesafeKey: 'exemplo-inerte' },
-      setupSave: { judge: 'jev', key: 'exemplo-inerte', perfil: 'roteiro' },
+      savedSettings: legado,
+      setupSave: { judge: legado.judge, key: legado.typesafeKey, perfil: 'roteiro' },
     })
     mock.clock(on)
     const pedidos = judgeSays(on, '{"model":"sonnet","effort":"low","why":"simples"}')
@@ -4004,8 +3990,135 @@ describe('compatibilidade dos perfis', () => {
     await band.unmount()
   })
 
+  const fixedLog = '/temporaria/ipm-esforco-proof.log'
+  function recordWrites(on: On) {
+    const files: { path: string; text: string }[] = []
+    on('fs.write', (_$, e) => {
+      files.push({ path: String(e.path), text: String(e.text) })
+      return { value: undefined } as never
+    })
+    return files
+  }
+  async function submitLog($: Engine, text: string) {
+    await $.prompt.submit({ text, wait: false, origin: { kind: 'composer' } })
+    // A prova é assíncrona e não atrasa o pedido.
+    await settle()
+  }
+  const logCases = [
+    { text: 'effort high pedido-sigiloso', code: 'named high' },
+    { text: 'explique DNS dado-reservado', code: 'judged sonnet low' },
+    { text: 'explique TCP sem-resposta', code: 'no_verdict' },
+    { text: '[fase: Área Oculta · Loja Secreta · Sonnet · Medium]\nmonte a página interna', code: 'rule sonnet medium' },
+    { text: 'crie um site para Loja Secreta', code: 'judged sonnet low', project: true },
+  ]
+  test('o log em POSIX respeita a barra invertida do TMPDIR como parte do nome', async ($, on) => {
+    engine(on, { IPM_EFFORT_LOG: '1', TMPDIR: '/base/temporaria\\/' })
+    mock.clock(on)
+    judgeSays(on, '{"model":"sonnet","effort":"low","why":"x"}')
+    const files = recordWrites(on)
+    await submitLog($, 'explique DNS')
+    const paths = [...new Set(files.map(f => f.path).filter(p => p.endsWith('ipm-esforco-proof.log')))]
+    expect(paths).toEqual(['/base/temporaria\\/ipm-esforco-proof.log'])
+  })
+
+  for (const item of logCases) {
+    test(`o log guarda só o tamanho do pedido e campos fixos em ${item.code} (${item.text.length})`, async ($, on) => {
+      engine(on, { IPM_EFFORT_LOG: '1', TMPDIR: '/temporaria/' })
+      mock.clock(on)
+      const answer = JSON.stringify({ model: 'sonnet', effort: 'low', why: item.text, projeto: !!item.project })
+      const asked = judgeSays(on, item.code === 'no_verdict' ? 'resposta-inválida' : answer)
+      const files = recordWrites(on)
+      await submitLog($, item.text)
+      const logs = files.filter(f => f.path === fixedLog)
+      expect(logs.length).toBeGreaterThan(0)
+      const all = logs.map(f => f.text).join('\n')
+      expect(all).toContain(` ${item.code} ${item.text.length} caracteres`)
+      if (item.project) expect(all).toContain(` project ${item.text.length} caracteres`)
+      expect(asked.length).toBe(/^(named|rule)/.test(item.code) ? 0 : 1)
+      expect(all).not.toContain(item.text)
+      expect(all).not.toMatch(/Área Oculta|Loja Secreta|fase:|página interna|sigiloso|reservado|explique|sem-resposta|resposta-inválida/)
+      for (const line of all.trim().split('\n').filter(Boolean)) {
+        expect(line).toMatch(/^[\dT:.Z-]+ (named high|judged sonnet low|rule sonnet medium|no_verdict|project) \d+ caracteres( \d+ ms)?$/)
+      }
+    })
+  }
+
+  test('a continuação registra o tamanho integral, incluindo os espaços', async ($, on) => {
+    engine(on, { IPM_EFFORT_LOG: '1', TEMP: '/temporaria' })
+    mock.clock(on)
+    const first = 'effort high primeiro-reservado'
+    const next = '  continue!  '
+    const files = recordWrites(on)
+    await submitLog($, first)
+    await submitLog($, next)
+    const all = files.filter(f => f.path === fixedLog).map(f => f.text).join('\n')
+    expect(all).toContain(` named high ${first.length} caracteres`)
+    expect(all).toContain(` follow_up high ${next.length} caracteres`)
+    expect(all).not.toMatch(/primeiro-reservado|continue|effort high/)
+  })
+
+  test('IPM_EFFORT_LOG só liga o arquivo fixo, inclusive no desenho da interface', async ($, on) => {
+    engine(on, { IPM_EFFORT_LOG: '/qualquer/caminho', TEMP: '/temporaria', HOME: '/casa' })
+    mock.clock(on)
+    const files = recordWrites(on)
+    const ui = await $.ui.mount({ plugin: 'ipm-esforco', surface: 'desktop', ...BAND, props: { ...BAND.props, view: { secret: 'dado-da-tela' } } } as never)
+    const text = 'effort high pedido-reservado'
+    await submitLog($, text)
+    await ui.unmount()
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.every(f => f.path === fixedLog)).toBe(true)
+    const all = files.map(f => f.text).join('\n')
+    expect(all).toContain(` named high ${text.length} caracteres`)
+    expect(all).toContain(' first_draw ')
+    expect(all).not.toMatch(/pedido-reservado|dado-da-tela|bodyColumns/)
+  })
+
+  test('o log não copia descrição, identificador ou justificativa do ajudante', { options: { helpers: 'on' } } as never, async ($, on) => {
+    engine(on, { IPM_EFFORT_LOG: '1', TEMP: '/temporaria' })
+    mock.clock(on)
+    const files = recordWrites(on)
+    judgeSays(on, '{"model":"opus","effort":"low","why":"motivo-reservado"}')
+    on('agent.spawn', () => ({ agentId: 'id-reservado', model: 'claude-opus-5-5' }) as never)
+    recordSteps(on)
+    await $.agent.spawn({ prompt: 'pesquisa-reservada', description: 'tarefa-reservada', subagentType: 'Explore' } as never)
+    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-5', effort: 'high', messageCount: 1, agentId: 'id-reservado' } as never)) {
+      // Consome o turno do ajudante.
+    }
+    await settle()
+    const all = files.filter(f => f.path === fixedLog).map(f => f.text).join('\n')
+    expect(all).toContain(' spawn_helper medium')
+    expect(all).toContain(' helper opus medium')
+    expect(all).not.toMatch(/reservad|Explore/)
+  })
+
+  test('as variáveis antigas ativam os modelos e a prova no destino fixo', async ($, on) => {
+    mock.env(on, { EFFORTLESS_LOG: '/nao-usar', EFFORTLESS_MODEL_UI: '1', TEMP: '/temporaria' })
+    mock.store(on, {})
+    mock.clock(on)
+    on('prompt.submit', (_$, e) => ({ text: e.text }))
+    on('session.model', () => ({ value: 'claude-opus-5-5' }))
+    on('session.messages', () => ({ value: [] }) as never)
+    const files = recordWrites(on)
+    const ui = await $.ui.mount({ plugin: 'ipm-esforco', surface: 'terminal', ...BAND })
+    expect(await ui.find({ key: 'm-opus' })).toBeDefined()
+    await submitLog($, 'effort high')
+    expect(files.some(f => f.path === fixedLog && f.text.includes(' named high '))).toBe(true)
+    expect(files.some(f => f.path === '/nao-usar')).toBe(false)
+    await ui.unmount()
+  })
+
+  test('variáveis novas vazias prevalecem sobre as antigas', async ($, on) => {
+    engine(on, { IPM_EFFORT_LOG: '', IPM_EFFORT_MODEL_UI: '', EFFORTLESS_LOG: '1', EFFORTLESS_MODEL_UI: '1' })
+    mock.clock(on)
+    const files = recordWrites(on)
+    const ui = await $.ui.mount({ plugin: 'ipm-esforco', surface: 'terminal', ...BAND })
+    expect(await ui.find({ key: 'm-opus' })).toBeUndefined()
+    await submitLog($, 'effort high')
+    expect(files.filter(f => f.path.endsWith('.log'))).toEqual([])
+    await ui.unmount()
+  })
+
   test('o guia normaliza passos antigos antes de desenhar', () => {
-    expect(passoDoGuia('jev')).toBe('perfil')
     expect(passoDoGuia('pick')).toBe('perfil')
     expect(passoDoGuia('handoff')).toBe('look')
     expect(passoDoGuia(null)).toBeNull()

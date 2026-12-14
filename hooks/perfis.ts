@@ -6,7 +6,7 @@
 // aparece quando esse arquivo existe. A regra da pasta (`<raiz>/.claude/regras-esforco.json`) continua antes do perfil.
 //
 // As regras dos perfis só valem quando o pedido casa claramente (nenhuma é "pega-tudo"): fora isso, o juiz Haiku
-// decide o esforço, como no effortless.
+// decide o esforço.
 //
 // Auto decide por pedido, pelas palavras, pela pasta e por fim pelo perfil Geral.
 import { lerRegras, normalizar, REGRAS_VAZIAS, type Regras } from './regras'

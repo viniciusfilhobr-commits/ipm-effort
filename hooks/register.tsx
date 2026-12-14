@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, ModelForkResult, Register, RenderInput } from 'claude-code'
 
 import type { AgentRec, Effort, HandoffAfter, HandoffChoice, ModelKey, Pick, SettingsDraft, Spent } from '../types'
-import { agentsPane, demoAgents, demoFiles, demoSteps, importsOf, relPath, toolLine, touchOf, withTouch, withWaits } from './agents'
+import { agentsPane, demoAgents, demoFiles, demoSteps, importsOf, relPathIn, toolLine, touchOf, withTouch, withWaits } from './agents'
 import { ART_COLUMNS, ART_FRAME_MS, ART_MIN_WIDTH, ART_ROWS, type ArtKind, artFrame, MOVING } from './art'
 import { MARK_SVG } from './brand-mark'
 import { CELULA_PX, FAISCA_MS, FUNDO_APAGADO, FUNDO_PRETO, fundoBaseSvg, fundoTopoSvg, PONTO_CELULAS, PONTO_W, segCelulas, SEG_H, SEG_LINHAS, segmentosSvg, TRILHO_H, trilhoSvg } from './painel-ipm'
@@ -105,7 +105,7 @@ const EFFORT_LABELS: Record<Effort, string> = { low: 'Low', medium: 'Medium', hi
 // Auto is two switches. `isAuto` is effort (the name stays: it is what the store and state hold);
 // `isAutoModel` lets the judge suggest another model and starts off.
 const isAuto = atom({ plugin: 'ipm-esforco', key: 'isAuto' } as const, true)
-const EMPTY_SPENT: Spent = { prompts: 0, requests: 0, input: 0, write: 0, read: 0, out: 0, byEffort: {}, judge: { jev: 0, haiku: 0, ms: 0, tokens: 0 }, moved: 0, redone: 0 }
+const EMPTY_SPENT: Spent = { prompts: 0, requests: 0, input: 0, write: 0, read: 0, out: 0, byEffort: {}, judge: { haiku: 0, ms: 0, tokens: 0 }, moved: 0, redone: 0 }
 const SWITCHED_MS = 2500
 // The prompt cache lives this long after the last request read or wrote it. A response may say which lifetime its
 // cache writes got (usage.cache_creation: ephemeral_1h / ephemeral_5m); until one does, 1 hour is assumed: 99% of
@@ -160,7 +160,7 @@ function compactFadeSvg(elapsedMs: number): string {
   return inPhase(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="240" viewBox="0 0 1600 240" preserveAspectRatio="none"><style>.f{animation:f ${COMPACT_FADE_MS / 1000}s ease-out forwards}@keyframes f{from{opacity:1}to{opacity:0}}</style><rect class="f" width="1600" height="240" fill="${BOG_BG}"/></svg>`, elapsedMs)
 }
 // The person closed the cold band; it comes back the next time the cache goes cold.
-// The test pane of /effortless try pane.
+// The test pane of /esforco try pane.
 // Where a handoff is: null idle, writing (the handoff turn runs), clearing (clear and resend).
 const handoffStage = atom({ plugin: 'ipm-esforco', key: 'handoffStage' } as const, null)
 // The handoff bar above the prompt, open with the choice shown in it, or null.
@@ -204,7 +204,7 @@ const swampHiddenAt = atom({ plugin: 'ipm-esforco', key: 'swampHiddenAt' } as co
 // The first-run setup is not done: the footer offers "Setup".
 const setupPending = atom({ plugin: 'ipm-esforco', key: 'setupPending' } as const, false)
 // Why the judge the person picked is failing (Haiku stands in), or null when it works.
-// The effortless settings panel is open above the prompt.
+// The IPM Effort settings panel is open above the prompt.
 const settingsOpen = atom({ plugin: 'ipm-esforco', key: 'settingsOpen' } as const, false)
 // What was changed in the panel and not saved yet, by field; Save applies it all, the cross drops it.
 // The user and plugin skills, read when the settings panel opens.
@@ -325,7 +325,7 @@ async function introShows($: EngineInterface, kind: string): Promise<boolean> {
 // The mark beside a card's title, sized to one line of text.
 const TITLE_MARK_SIZE = 16
 
-/** A card's title with the effortless mark where the ✦ stood; the ✦ stays where the surface draws no images. */
+/** A card's title with the IPM Effort mark where the ✦ stood; the ✦ stays where the surface draws no images. */
 function markTitle(els: { Box: unknown; Text: unknown; Svg?: unknown }, key: string, color: string, title: string, mark = MARK_SVG) {
   const { Box: B, Text: T, Svg: S } = els as unknown as { Box: (p: Record<string, unknown>) => unknown; Text: (p: Record<string, unknown>) => unknown; Svg?: (p: Record<string, unknown>) => unknown }
   if (!S) return <T key={key} color={color} bold wrap="truncate">{title}</T>
@@ -353,7 +353,7 @@ let DASH_HEAD = '#18181b'
 const DASH_TEXT = '#d4d4d8'
 /** The dashboard's quieter figures: the cache countdown while it has time left. */
 const DASH_DIM = '#8b8b93'
-// A barra de todo dia. Nos temas do effortless ela tem as cores do painel; no tema IPM é a faixa laranja do IPM, com
+// A barra de todo dia. Nos outros temas ela tem as cores do painel; no tema IPM é a faixa laranja do IPM, com
 // texto branco (hooks/barra-ipm.ts). Só a barra muda: o painel de configurações, os cartões e os avisos seguem o painel.
 // applyTheme acerta todas; os valores daqui são os do tema violeta, para os testes que desenham sem aplicar o tema.
 let BAR_IPM = false
@@ -477,7 +477,7 @@ function lastAssistantText(messages: readonly { role: string; text: string }[]):
 }
 
 
-/** The skill or custom command a typed "/name args" runs, or nothing for the app's own commands and effortless's. */
+/** The skill or custom command a typed "/name args" runs, or nothing for the app's own commands and the plugin's. */
 async function typedSkill($: EngineInterface, text: string): Promise<{ name: string; description: string } | undefined> {
   const name = text.trim().slice(1).split(/\s+/)[0]
   if (!name) return undefined
@@ -544,50 +544,11 @@ export function keepsEffort(message: string, context: string): boolean {
   return isFollowUp(message) && !endsOnQuestion(context)
 }
 
-/** The TypeSafe key in a ~/.config/jev/.env file's text, the same file the jev-* skills read. */
-export function parseJevKey(text: string): string | undefined {
-  const value = text.match(/^\s*TYPESAFE_API_KEY\s*=\s*(.*?)\s*$/m)?.[1].replace(/^['"]|['"]$/g, '')
-  return value || undefined
-}
-
-/**
- * Jev's answer as a verdict. Below even odds on the effort it is unsure, and an unsure call keeps the
- * current effort: that is what a "go" between two steps of work should do.
- */
-const UNSURE = 'unsure, keeping'
-export function parseJevAnswer(text: string, current: Pick | null): { model: ModelKey; effort: Effort; why: string; sure?: number } | undefined {
-  let json: Record<string, unknown>
-  try {
-    json = JSON.parse(text)
-  } catch {
-    return undefined
-  }
-  const answers = (json.answers ?? (json.result as Record<string, unknown> | undefined)?.answers) as
-    | Record<string, { choice?: string; confidence?: number; probabilities?: Record<string, number> }>
-    | undefined
-  const effort = answers?.effort?.choice as Effort | undefined
-  if (!effort || !EFFORTS.includes(effort)) return undefined
-  const model = MODELS.find(m => m.key === answers?.model?.choice)?.key ?? current?.model ?? 'sonnet'
-  const sure = answers?.effort?.confidence ?? answers?.effort?.probabilities?.[effort]
-  if (current && typeof sure === 'number' && sure < 0.5) return { model, effort: current.effort, why: UNSURE, sure }
-  if (typeof sure !== 'number') return { model, effort, why: '' }
-  return { model, effort, why: `${Math.round(sure * 100)}% sure`, sure }
-}
-
 type Judged = { verdict?: Pick; tokens: number; projeto?: boolean }
 
-/** Why a judge the person picked could not answer, in words: what a status code means for them. */
-export function judgeFailure(name: string, status: number | 'timeout'): string {
-  if (status === 'timeout') return `${name} não respondeu a tempo`
-  if (status === 401 || status === 403) return `${name} recusou a chave (${status})`
-  if (status === 402) return `${name} está sem créditos (${status})`
-  if (status === 429) return `${name} atingiu o limite de requisições (${status})`
-  return `${name} falhou (${status})`
-}
-/** Which judge the person picked in the plugin's settings, and what it needs. */
+/** Plugin settings normalized for the session. */
 export type JudgeConfig = {
-  judge: 'auto' | 'haiku' | 'jev'
-  typesafeKey: string
+  judge: 'auto' | 'haiku'
   /** A skill or slash command that writes the handoff instead of the built-in prompt, e.g. "session-handoff". */
   handoffSkill: string
   /** What follows the handoff: clear and carry on, clear and wait, or keep the chat and copy the handoff. The handoff
@@ -613,7 +574,7 @@ export type JudgeConfig = {
   modelAuto: 'on' | 'off'
   /** on: every subagent the chat sends off gets an effort picked by the judge before it starts. */
   helpers: 'on' | 'off'
-  /** The accent colour of everything effortless draws: the brand violet, Claude orange or cherry-blossom rose. */
+  /** The accent colour of everything IPM Effort draws: the brand violet, Claude orange or cherry-blossom rose. */
   theme: ThemeName
   /** auto: light when Claude Code's own theme is light. dark and light fix it. */
   appearance: 'auto' | 'dark' | 'light'
@@ -626,7 +587,7 @@ export type JudgeConfig = {
 /** The swamp thresholds the settings offer, in percent of the context window. */
 export const SWAMP_STEPS = [10, 20, 30, 40, 50, 60, 70, 80] as const
 
-/** The parts of effortless a person can switch off: the footer's (setup) and the progress bar's (setup, settings).
+/** The parts of IPM Effort a person can switch off: the footer's (setup) and the progress bar's (setup, settings).
  * The context (swamp), running-low (hot) and cold-cache alerts can be switched off for good in Customize; the judge-down
  * alert always shows. Each alert also has its own ✕. */
 export const HIDEABLE = ['handoff', 'timer', 'reason', 'progress', 'sounds', 'swamp', 'hot', 'cold'] as const
@@ -635,7 +596,6 @@ export type Hideable = (typeof HIDEABLE)[number]
 let pluginOptions: Record<string, unknown> = {}
 let config: JudgeConfig = {
   judge: 'haiku',
-  typesafeKey: '',
   handoffSkill: '',
   handoffAfter: 'continue',
   bias: 0,
@@ -661,7 +621,6 @@ export function readConfig(options: unknown): JudgeConfig {
   return {
     // Juiz só Claude: sempre o Haiku, seja o que for que esteja salvo.
     judge: 'haiku',
-    typesafeKey: '',
     handoffSkill: str(o.handoffSkill).replace(/^\//, ''),
     handoffAfter: (['confirm', 'copy'] as const).find(a => a === str(o.handoffAfter)) ?? 'continue',
     bias: Math.max(-2, Math.min(2, Math.round(Number(str(o.effortBias)) || 0))),
@@ -700,7 +659,7 @@ function judgeQuestion(prompt: string, current: Pick | null, context: string): s
 
 /** Uma regra explícita decide primeiro. Os demais pedidos vão ao Haiku. */
 async function judge($: EngineInterface, prompt: string, current: Pick | null, pedidoOriginal?: string): Promise<Judged> {
-  // Como no effortless, o juiz Haiku decide o esforço de cada mensagem. Uma regra
+  // O juiz Haiku decide o esforço de cada mensagem. Uma regra
   // do perfil ou da pasta só sobrepõe quando o pedido casa claramente com ela; fora isso, o juiz decide.
   if (pedidoOriginal !== undefined && faseAtual) {
     // Sessão de fase: o nível do papel é a base. O juiz só é chamado quando o pedido
@@ -736,7 +695,7 @@ async function judge($: EngineInterface, prompt: string, current: Pick | null, p
   return askHaiku($, prompt, current, context)
 }
 
-/** Haiku through the session's own login: the judge that needs no key, and the fallback for the others. */
+/** Haiku uses the session's own login. */
 async function askHaiku($: EngineInterface, prompt: string, current: Pick | null, context: string): Promise<Judged> {
   const used = lastContext && lastContext.window ? `Contexto usado: ${Math.round(lastContext.percent)}% da janela` : ''
   const asked = [judgeQuestion(prompt, current, context), used].filter(Boolean).join('\n\n')
@@ -815,7 +774,7 @@ async function checkHandoff($: EngineInterface, next: string) {
     if (!r.isAnswered) r = await ask('haiku')
     if (!r.isAnswered) return
     const reason = parseHandoffAnswer(r.text)
-    void proof($, `handoff check at ${Math.round(percent)}%: ${reason ?? 'no'}`)
+    void proof($, reason ? 'handoff_yes' : 'handoff_no')
     if (reason !== (await read($, handoffAdvice))) {
       await update($, handoffAdvice, () => reason)
       $.ui.invalidate('ui.render')
@@ -825,7 +784,7 @@ async function checkHandoff($: EngineInterface, next: string) {
   }
 }
 
-// The judge benchmark (/effortless bench): labelled prompts in bench/judge-cases.json, each run through the same
+// The judge benchmark (/esforco bench): labelled prompts in bench/judge-cases.json, each run through the same
 // pipeline a real prompt takes (a short follow-up keeps the current effort, anything else goes to a judge).
 export type BenchCase = { id: string; kind: string; holdout?: boolean; current: Pick; context?: string; message: string; ok: Effort[] }
 export type BenchAnswer = { id: string; judge: string; effort?: Effort; by?: string; why?: string; sure?: number; model?: ModelKey; ms: number; tokens: number }
@@ -962,8 +921,7 @@ async function sessionModel($: EngineInterface): Promise<ModelKey> {
 }
 
 
-// Proof log: every verdict, /effort and request effort, written to EFFORTLESS_LOG, or to
-// %TEMP%/effortless-proof.log while the mod is loaded from a dev-mods folder. Off otherwise.
+// Prova e renderização compartilham um único log opcional, com campos fechados.
 const proofLines: string[] = []
 // An environment variable does not change while the session runs, so each one is asked for once. The
 // engine wants the name spelled out in every $.env.get call, hence one small getter per variable.
@@ -974,10 +932,11 @@ let askTmpdir: EnvAsk
 let askModelUi: EnvAsk
 let askUserProfile: EnvAsk
 let askHome: EnvAsk
-const envLog = ($: EngineInterface) => (askLog = askLog ?? $.env.get('EFFORTLESS_LOG'))
+// Compatibilidade com instalações antigas. Uma variável nova vazia também tem precedência.
+const envLog = ($: EngineInterface) => (askLog ??= $.env.get('IPM_EFFORT_LOG').then(v => v ?? $.env.get('EFFORTLESS_LOG')))
 const envTemp = ($: EngineInterface) => (askTemp = askTemp ?? $.env.get('TEMP'))
 const envTmpdir = ($: EngineInterface) => (askTmpdir = askTmpdir ?? $.env.get('TMPDIR'))
-const envModelUi = ($: EngineInterface) => (askModelUi = askModelUi ?? $.env.get('EFFORTLESS_MODEL_UI'))
+const envModelUi = ($: EngineInterface) => (askModelUi ??= $.env.get('IPM_EFFORT_MODEL_UI').then(v => v ?? $.env.get('EFFORTLESS_MODEL_UI')))
 const envUserProfile = ($: EngineInterface) => (askUserProfile = askUserProfile ?? $.env.get('USERPROFILE'))
 const envHome = ($: EngineInterface) => (askHome = askHome ?? $.env.get('HOME'))
 
@@ -1001,17 +960,39 @@ async function modeloDoTipo($: EngineInterface, tipo: string): Promise<string | 
 }
 
 async function proofPath($: EngineInterface): Promise<string | undefined> {
-  const named = await envLog($)
-  if (named) return named
-  if (!$.plugin.root.replace(/\\/g, '/').includes('/dev-mods/')) return undefined
-  const tmp = (await envTemp($)) ?? (await envTmpdir($)) ?? '/tmp'
-  return `${tmp}/ipm-esforco-proof.log`
+  if (!(await envLog($)) && !$.plugin.root.replace(/\\/g, '/').includes('/dev-mods/')) return undefined
+  const tmp = (await envTemp($)) || (await envTmpdir($)) || '/tmp'
+  // Em POSIX só a barra normal separa pastas; a invertida faz parte do nome.
+  return `${tmp.replace(tmp.startsWith('/') ? /\/+$/ : /[\\/]+$/, '')}/ipm-esforco-proof.log`
 }
-async function proof($: EngineInterface, line: string) {
+
+type ProofCode =
+  | 'handoff_yes' | 'handoff_no' | 'cache_5m' | 'cache_1h' | 'compact_failed' | 'click'
+  | 'project' | 'follow_up' | 'named' | 'judged' | 'rule' | 'no_verdict' | 'held'
+  | 'redo' | 'stay' | 'cold' | 'agent_role' | 'manual' | 'route' | 'helper' | 'agent'
+  | 'request' | 'response' | 'spawn_role' | 'spawn_helper'
+type ProofData = { model?: unknown; effort?: unknown; size?: number; ms?: number; index?: number; tokens?: number }
+function logNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0
+}
+async function writeProof($: EngineInterface, lines: string[]) {
   const path = await proofPath($).catch(() => undefined)
   if (!path) return
-  proofLines.push(`${new Date().toISOString()} ${line}`)
-  await $.fs.write(path, proofLines.slice(-200).join('\n') + '\n').catch(() => undefined)
+  proofLines.push(...lines)
+  if (proofLines.length > 300) proofLines.splice(0, proofLines.length - 300)
+  await $.fs.write(path, proofLines.join('\n') + '\n').catch(() => undefined)
+}
+function proof($: EngineInterface, code: ProofCode, data: ProofData = {}) {
+  const model = typeof data.model === 'string' ? keyOf(data.model) : undefined
+  const level = EFFORTS.find(e => e === data.effort)
+  const fields = [new Date().toISOString(), code]
+  if (model) fields.push(model)
+  if (level) fields.push(level)
+  if (data.size !== undefined) fields.push(`${logNumber(data.size)} caracteres`)
+  if (data.ms !== undefined) fields.push(`${logNumber(data.ms)} ms`)
+  if (data.index !== undefined) fields.push(`index=${logNumber(data.index)}`)
+  if (data.tokens !== undefined) fields.push(`tokens=${logNumber(data.tokens)}`)
+  return writeProof($, [fields.join(' ')])
 }
 
 // The effort the engine itself last asked for on the main loop (the app's setting; this mod only
@@ -1020,7 +1001,7 @@ async function proof($: EngineInterface, line: string) {
 let engineEffort: string | undefined
 // The pick was carried over from the last chat (the store), not made in this one: the app's effort may overrule it.
 let pickCarried = false
-// The last main-chat request, for /effortless debug: what the app asked for and what the mod sent instead, if anything.
+// The last main-chat request, for /esforco debug: what the app asked for and what the mod sent instead, if anything.
 let lastRequest: { index: number; appModel: string; appEffort: unknown; model: string; effort: unknown; at: number } | null = null
 // The slash command this mod last typed into the prompt box.
 let lastTyped = ''
@@ -1113,7 +1094,7 @@ export function asSpent(t: unknown): Spent {
     read: num(v.read),
     out: num(v.out),
     byEffort: v.byEffort && typeof v.byEffort === 'object' ? v.byEffort : {},
-    judge: { jev: num(judged.jev), haiku: num(judged.haiku), ms: num(judged.ms), tokens: num(judged.tokens) },
+    judge: { haiku: num(judged.haiku), ms: num(judged.ms), tokens: num(judged.tokens) },
     moved: num(v.moved),
     redone: num(v.redone),
     helpers: {
@@ -1163,7 +1144,6 @@ async function countPrompt($: EngineInterface, effort: Effort | undefined, by: P
   await update($, saved, old => {
     const t = asSpent(old)
     const judged = {
-      jev: t.judge.jev + (by === 'jev' ? 1 : 0),
       haiku: t.judge.haiku + (by === 'haiku' ? 1 : 0),
       ms: t.judge.ms + (by === 'haiku' ? ms : 0),
       tokens: t.judge.tokens + judgeTokens,
@@ -1671,7 +1651,7 @@ export function mostlyCached(usage: unknown): boolean {
 }
 
 /** Save mode on or off: Auto stays at medium or below until the limit resets. The hot band's button and
- *  /effortless save. Says what it did. */
+ *  /esforco save. Says what it did. */
 async function toggleSave($: EngineInterface): Promise<string> {
   const saving = (await read($, saveUntil)) !== null
   const heat = await read($, hot)
@@ -1759,7 +1739,7 @@ async function restoreCache($: EngineInterface) {
 }
 const rememberCache = ($: EngineInterface) => update($, cacheMemo, () => ({ expires: cacheExpires, ttl: cacheTtl, last: lastResponseAt }))
 /** Writes the minutes left when they changed; the session's one timer (started in session.start) calls it. */
-// What /effortless swamp shows as a test: a swamped chat's context.
+// What /esforco swamp shows as a test: a swamped chat's context.
 const SWAMP_TOKENS = 150_000
 // Closed, the band stays away until the context has grown this much more.
 const SWAMP_REGROW = 50_000
@@ -1867,7 +1847,7 @@ async function setTurnBusy($: EngineInterface, busy: boolean) {
   if (was !== busy) $.ui.invalidate('ui.render')
 }
 
-/** A context share to draw the bars with instead of the real one, from ~/.claude/effortless-preview.json
+/** A context share to draw the bars with instead of the real one, from ~/.claude/ipm-esforco-preview.json
  * ({"contextPercent": 45}), so how a level looks can be checked on screen without filling a chat. No file, no change. */
 async function previewPercent($: EngineInterface): Promise<number | undefined> {
   const home = (await envUserProfile($)) ?? (await envHome($))
@@ -1942,17 +1922,12 @@ async function cacheMinutes($: EngineInterface): Promise<number> {
 }
 
 /** A response came back: the cache is warm again for its whole lifetime, and the countdown restarts. */
-let usageLogged = false
 let lastResponseAt: number | undefined
-// Main-conversation replies this copy has seen, for /effortless debug.
+// Main-conversation replies this copy has seen, for /esforco debug.
 let repliesSeen = 0
 async function cacheTouched($: EngineInterface, usage: unknown) {
   const now = await $.clock.now()
   repliesSeen++
-  if (!usageLogged) {
-    usageLogged = true
-    void proof($, `first response usage: ${JSON.stringify(usage)}`)
-  }
   // When the response does not say, the cache tells by itself: read back after more than 5 minutes means 1 hour.
   const ttl = cacheTtlOf(usage) ?? (lastResponseAt !== undefined && now - lastResponseAt > CACHE_TTL['5m'] && mostlyCached(usage) ? '1h' : undefined)
   lastResponseAt = now
@@ -1961,7 +1936,7 @@ async function cacheTouched($: EngineInterface, usage: unknown) {
   // 5m reading never pulls the countdown back down (that showed "Cold" while the cache was warm).
   if (ttl && ttl !== cacheTtl && !(ttl === '5m' && cacheTtl === '1h' && mostlyCached(usage))) {
     cacheTtl = ttl
-    void proof($, `cache lifetime ${ttl}`)
+    void proof($, ttl === '1h' ? 'cache_1h' : 'cache_5m')
   }
   cacheExpires = now + CACHE_TTL[cacheTtl]
   await rememberCache($)
@@ -1990,7 +1965,7 @@ async function compactCold($: EngineInterface, note = '') {
     compacted = true
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error)
-    void proof($, `compact failed: ${why}`)
+    void proof($, 'compact_failed')
     $.ui.toast(`IPM Effort: falha ao compactar: ${why.slice(0, 140)}`)
   } finally {
     await update($, isCompacting, () => false)
@@ -2128,7 +2103,7 @@ export function handoffWhat(choice: HandoffChoice, skill: string): { by: string;
   return { by, then }
 }
 
-/** What a handoff fork came to, in a few words for /effortless debug: its reason when it wrote nothing. */
+/** What a handoff fork came to, in a few words for /esforco debug: its reason when it wrote nothing. */
 export function forkOutcome(result: unknown, ms: number): string {
   const took = `${(ms / 1000).toFixed(1)}s`
   if (result instanceof Error) return `Falha: ${result.message.slice(0, 120)} (${took})`
@@ -2236,7 +2211,7 @@ async function loadInstalledSkills($: EngineInterface) {
   await update($, installedSkills, () => names)
 }
 
-/** Opens the effortless settings panel above the prompt: the app does not let a plugin open its /plugin dialog. */
+/** Opens the IPM Effort settings panel above the prompt: the app does not let a plugin open its /plugin dialog. */
 async function openPluginSettings($: EngineInterface) {
   await loadInstalledSkills($)
   await update($, settingsOpen, () => true)
@@ -2341,13 +2316,6 @@ async function saveDraft($: EngineInterface) {
   $.ui.invalidate('ui.render')
   await $.store.set('setupSave', changes)
   await drainSetupSave($)
-}
-
-/** A TYPESAFE_API_KEY line set in an .env file's text: replaced where it is, added where it is not. */
-export function withJevKey(text: string, key: string): string {
-  const line = `TYPESAFE_API_KEY=${key}`
-  if (/^\s*TYPESAFE_API_KEY\s*=.*$/m.test(text)) return text.replace(/^\s*TYPESAFE_API_KEY\s*=.*$/m, line)
-  return `${text}${text && !text.endsWith('\n') ? '\n' : ''}${line}\n`
 }
 
 export type SetupStep = NonNullable<import('claude-code').PluginState['ipm-esforco']['setupStep']>
@@ -2487,7 +2455,7 @@ function tokens(n: number): string {
 const share = (part: number, whole: number) => `${Math.round((part / whole) * 100)} %`
 
 /**
- * What /effortless stats answers: what the prompts Auto steered cost, measured, split by kind and by effort,
+ * What /esforco stats answers: what the prompts Auto steered cost, measured, split by kind and by effort,
  * and what the judge took. No "saved" figure: what a prompt would have cost at another effort is not known,
  * since effort mostly changes how many tool calls it makes. Cost is in tokens weighted as priced (WEIGHT).
  */
@@ -2518,7 +2486,7 @@ export function savedText(raw: Spent): string {
     lines.push(`Ajudantes: ${helperRuns} subagente${helperRuns === 1 ? '' : 's'} (${per.join(', ')}), ${t.helpers.requests} requisições, custo de cerca de ${tokens(Math.round(t.helpers.cost))} tokens`)
   }
   if (judged) {
-    lines.push(`Juiz: Haiku ${judged}${t.judge.jev ? '' : `, média de ${Math.round(t.judge.ms / judged)} ms, ${tokens(t.judge.tokens)} tokens no total`}`)
+    lines.push(`Juiz: Haiku ${judged}, média de ${Math.round(t.judge.ms / judged)} ms, ${tokens(t.judge.tokens)} tokens no total`)
   }
   return lines.join('\n')
 }
@@ -2527,17 +2495,15 @@ export function savedText(raw: Spent): string {
 async function pickEffort($: EngineInterface, level: Effort) {
   const t0 = Date.now()
   const inUse = (await read($, model)) ?? (await sessionModel($))
-  const t1 = Date.now()
   // Together, so the app redraws once for the click and not once per write.
   await Promise.all([
     update($, isAuto, () => false),
     $.store.set('isAuto', false),
     choose($, { model: inUse, effort: level, why: 'sua escolha', by: 'manual' }),
   ])
-  const t2 = Date.now()
   await typeCommand($, `/effort ${level}`)
   const t3 = Date.now()
-  void proof($, `click ${level}: ${t3 - t0} ms (read ${t1 - t0}, state ${t2 - t1}, typed command ${t3 - t2})`)
+  void proof($, 'click', { effort: level, ms: t3 - t0 })
 }
 
 async function toggleAutoEffort($: EngineInterface) {
@@ -2671,36 +2637,33 @@ function effortOf(v: Snap, inUse: ModelKey): Effort | undefined {
   return EFFORTS.includes(v.shownByApp as Effort) ? (v.shownByApp as Effort) : undefined
 }
 
-// For /effortless debug: how often the app asked for the band, when, and the last error drawing it.
-// /effortless probe N: 1 a bare box, 2 the panel's frame and header only, 3 the panel without pickers or fields.
+// For /esforco debug: how often the app asked for the band, when, and the last error drawing it.
+// /esforco probe N: 1 a bare box, 2 the panel's frame and header only, 3 the panel without pickers or fields.
 let probeLevel = 0
 let renderCalls = 0
 let lastRenderProps = ''
 let lastRenderBranch = ''
-// Every time the app asked for the band, with what it sent, written to ~/.claude/effortless-render-<chat>.log each second
-// (the last 300): how often the band is really redrawn in the app, which the render rig cannot see (hover flicker).
-const renderLog: string[] = []
-let renderLogWritten = 0
+// Agrupa os tempos de desenho para evitar uma escrita por quadro.
+const pendingRenders: string[] = []
+type RenderCode = 'glow_end' | 'glow_verdict' | 'fade' | 'auto_on' | 'session_start' | 'glow_start' | 'draw' | 'first_draw' | 'draw_ms'
+function renderLog(code: RenderCode, ...times: number[]) {
+  if (pendingRenders.length >= 300) pendingRenders.shift()
+  return pendingRenders.push([new Date().toISOString(), code, ...times.map(t => `${logNumber(t)}ms`)].join(' '))
+}
 async function writeRenderLog($: EngineInterface) {
-  if (renderLog.length === renderLogWritten) return
-  if (renderLog.length > 600) renderLog.splice(0, renderLog.length - 300)
-  renderLogWritten = renderLog.length
-  const home = (await envUserProfile($)) ?? (await envHome($))
-  // One file per chat: a shared file was overwritten whole by whichever chat drew last.
-  if (home) await $.fs.write(`${home}/.claude/ipm-esforco-render-${loadedSession}.log`, renderLog.slice(-300).join('\n') + '\n').catch(() => undefined)
+  if (pendingRenders.length) await writeProof($, pendingRenders.splice(0))
 }
 let lastRenderAt = 0
-let loadedSession = '-'
 // When this module loaded, for the render log's "first draw" line.
 let loadedAt = Date.now()
 let firstDrawLogged = false
 let drawsTimed = 0
 let lastRenderError = ''
 let sessionStarted = 0
-// When the app's SessionStart came and what it said, for /effortless debug: a cold band that shows late is either a
+// When the app's SessionStart came and what it said, for /esforco debug: a cold band that shows late is either a
 // late signal or a redraw the app did not take.
 let classicStart: { at: number; said: string } | null = null
-// /effortless cold shows the band whatever the chat's size, until the next response (a test of the band itself).
+// /esforco cold shows the band whatever the chat's size, until the next response (a test of the band itself).
 let coldForced = false
 let handoffTimer: { cancel: () => void } | undefined
 const HANDOFF_POLL_MS = 1000
@@ -2738,7 +2701,7 @@ function markWarm(modelId: string, usage: unknown, now: number) {
 }
 const isWarm = (key: ModelKey, now: number) => (warmUntil[key] ?? 0) > now
 
-// When Haiku last wrote a compaction (for /effortless debug).
+// When Haiku last wrote a compaction (for /esforco debug).
 let lastHaikuCompact = 0
 
 // The moving art's timer: one at a time, blitting the next frame to the band that drew it. A blit the surface refuses
@@ -2923,7 +2886,8 @@ function binSvg(color: string): string {
 }
 const GITHUB_MARK = 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'
 const GITHUB_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill="#ffffff" d="${GITHUB_MARK}"/></svg>`
-const REPO_URL = 'https://github.com/HeyCubit/effortless'
+const REPO = 'viniciusfilhobr-commits/ipm-effort'
+const REPO_URL = `https://github.com/${REPO}`
 // GitHub's own dark ground, and the width of the panel that carries the star link on the Updated card.
 const GITHUB_BLACK = '#000000'
 const STAR_PANEL = 32
@@ -3026,19 +2990,13 @@ function handoffCardTree($: EngineInterface, e: RenderInput<'AssistantMessage'> 
   )
 }
 
-/** Where the mod learns of a new version: the newest entry of public.json on main, written only by tools/publish.sh.
- * Releases between publishes (releases.json) reach the dev channel, never this card. */
-// The API, not raw.githubusercontent.com: the raw file sits behind a cache that lagged two releases behind.
-const RELEASES_URL = 'https://api.github.com/repos/HeyCubit/effortless/contents/public.json?ref=main'
-const WHATS_NEW_URL = 'https://heycubit.github.io/effortless/whats-new/'
+const WHATS_NEW_URL = `${REPO_URL}#readme`
 /** The site, the link Share copies for a friend. */
-const SITE_URL = 'https://heycubit.github.io/effortless/'
-/** Where a bug is reported: a page on the site that opens a prefilled GitHub issue. */
-const REPORT_BUG_URL = 'https://heycubit.github.io/effortless/report/'
-/** This install's version, read from its plugin.json at session start: the report page fills it in. */
+const SITE_URL = REPO_URL
+/** Open a GitHub issue with the installed version in its body. */
+const REPORT_BUG_URL = `${REPO_URL}/issues/new`
+/** This install's version, read from its plugin.json at session start. */
 let ownVersion = ''
-/** How often a session looks for a new version, and how long ✕ on the offer keeps it away. */
-const UPDATE_CHECK_MS = 6 * 3600_000
 const UPDATE_SNOOZE_MS = 24 * 3600_000
 /** How long "Updated" stays above the prompt when nothing else clears it. */
 const UPDATED_CARD_MS = 30_000
@@ -3074,42 +3032,6 @@ async function installedVersion($: EngineInterface): Promise<string | undefined>
     return undefined
   }
 }
-/** Looks for a newer version and offers it, unless ✕ put that version away less than UPDATE_SNOOZE_MS ago. */
-// What the last check found, for /effortless update to say (installed, git, web, marketplace).
-let lastUpdateCheck = 'not checked yet'
-/** public.json as it is on stable, read with git: a depth-1 fetch without file contents into a small repo of its own, then
- * the one file. Git has no cache in the way, unlike the host's web fetch, and works on the dev channel too. */
-async function latestFromGit($: EngineInterface): Promise<{ version: string; note: string } | undefined> {
-  const dir = `${$.plugin.root.replace(/[\\/]cache[\\/].*$/, '')}/data/ipm-esforco-release-check`
-  const git = (...args: string[]) => $.process.run(['git', '-C', dir, ...args], { timeoutMs: 60_000 })
-  if ((await git('rev-parse', '--git-dir').catch(() => null))?.exitCode !== 0) {
-    await $.process.run(['git', 'init', '-q', dir], { timeoutMs: 30_000 })
-    await git('remote', 'add', 'origin', 'https://github.com/HeyCubit/effortless.git')
-  }
-  const fetched = await git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', 'stable')
-  if (fetched.exitCode !== 0) return undefined
-  const shown = await git('show', 'FETCH_HEAD:public.json')
-  return shown.exitCode === 0 ? latestRelease(shown.stdout) : undefined
-}
-/** The newest public release: from git first; where git is missing or offline, public.json on main over the web and the
- * marketplace's own copy after `claude plugin marketplace update`, whichever is newer. */
-async function latestAvailable($: EngineInterface): Promise<{ latest?: { version: string; note: string }; how: string }> {
-  const fromGit = await latestFromGit($).catch(() => undefined)
-  if (fromGit) return { latest: fromGit, how: `git ${fromGit.version}` }
-  const res = await $.http.fetch(`${RELEASES_URL}&t=${Date.now()}`, { headers: { accept: 'application/vnd.github.raw', 'user-agent': 'effortless' } }).catch((error: unknown) => ({ ok: false, status: 0, text: String(error) }))
-  const fromWeb = res.ok ? latestRelease(res.text) : undefined
-  const web = res.ok ? (fromWeb ? `web ${fromWeb.version}` : 'web: unreadable') : `web refused (${res.status || res.text.slice(0, 80)})`
-  const marketplace = `${$.plugin.root.replace(/[\\/]cache[\\/].*$/, '')}/marketplaces/ipm-esforco-local/public.json`
-  const readLocal = async () => {
-    const text = await $.fs.read(marketplace).catch(() => '')
-    return latestRelease(typeof text === 'string' ? text : '')
-  }
-  // Always refreshed: the host's web fetch can answer from its own cache, git does not.
-  await runClaude($, ['plugin', 'marketplace', 'update', 'ipm-esforco-local'], { timeoutMs: 120_000, env: GITHUB_OVER_HTTPS }).catch(() => null)
-  const local = await readLocal()
-  const best = fromWeb && (!local || !isNewer(local.version, fromWeb.version)) ? fromWeb : local
-  return { latest: best, how: `git failed; ${web}; marketplace ${local?.version ?? 'unreadable'}` }
-}
 /** The session's timers. A reload starts the module over, maybe with no session start (the countdown froze on "Cold"),
  * so the band's first draw starts them too. A session start always starts them: a timer started inside a request may
  * end with it. */
@@ -3117,7 +3039,6 @@ let timersFrom: 'start' | 'draw' | null = null
 function startTimers($: EngineInterface, from: 'start' | 'draw') {
   if (timersFrom === 'start' || (timersFrom === 'draw' && from === 'draw')) return
   timersFrom = from
-  $.clock.every(UPDATE_CHECK_MS, () => void checkUpdate($).catch(() => undefined))
   // The cache countdown's clock. A timer started inside a request ends with that request, so it lives here.
   $.clock.every(CACHE_TICK_MS, () => void showCache($).catch(() => undefined))
   $.clock.every(CACHE_TICK_MS, () => void checkSwamp($).catch(() => undefined))
@@ -3153,66 +3074,22 @@ function startTimers($: EngineInterface, from: 'start' | 'draw') {
 
 // /reload-plugins loads the module again without a session start, so the band's first draw runs afterLoad too.
 let loadChecked = false
-/** Once per load: "Updated" when this load is the version the card installed, then a look for a newer one. */
 async function afterLoad($: EngineInterface) {
   if (loadChecked) return
   loadChecked = true
   // A reload has no session start, so this load reads its own version here too.
   ownVersion = (await installedVersion($)) ?? ownVersion
   startTimers($, 'draw')
-  const updatedTo = (await $.store.get('updatedTo').catch(() => null)) as { version: string; note: string; at: number } | null
-  // A "Loading it…" left by the copy before this load is over either way.
-  await update($, updateCard, c => (c && c.detail === UPDATE_LOADING ? { ...c, detail: 'Instalado. Abra um chat novo pra carregar.' } : c))
-  if (updatedTo) {
-    await $.store.set('updatedTo', null)
-    // The reload brought back older code (the chat's folder was not refreshed): the old code's timer died with the
-    // reload, so the card would say "Loading it…" for good. Say what to do instead.
-    const loaded = (await installedVersion($)) === updatedTo.version
-    await update($, updateCard, () => ({ stage: 'done', version: updatedTo.version, note: updatedTo.note, at: Date.now(), ...(loaded ? {} : { detail: 'Instalado. Abra um chat novo pra carregar.' }) }))
-  }
-  await checkUpdate($)
 }
-async function checkUpdate($: EngineInterface) {
-  // IPM Effort: o fork não se atualiza pelo effortless original. A versão do upstream sobrescreveria as
-  // regras locais; a atualização vem só deste repositório.
-  lastUpdateCheck = 'desligado no fork IPM (sem atualização pelo upstream)'
-  if (Date.now() > 0) return
-  const shown = await read($, updateCard)
-  if (shown && shown.stage !== 'offer') {
-    lastUpdateCheck = `skipped while the ${shown.stage} card shows`
-    return
-  }
-  const { latest, how } = await latestAvailable($)
-  const mine = await installedVersion($)
-  lastUpdateCheck = `installed ${mine ?? 'unreadable'}; ${how}`
-  if (!latest || !mine || !isNewer(latest.version, mine)) {
-    if (shown) await update($, updateCard, () => null)
-    // A version found earlier is stale once this one is as new (installed some other way): the button looks again.
-    await update($, updateCheck, cur => (cur.startsWith('found ') ? 'idle' : cur))
-    return
-  }
-  const now = await $.clock.now()
-  const hidden = (await $.store.get('updateHidden').catch(() => null)) as { version: string; at: number } | null
-  if (updateSnoozed(hidden, latest.version, now)) return
-  if (shown?.version !== latest.version) await update($, updateCard, () => ({ stage: 'offer', version: latest.version, note: latest.note, at: now }))
+
+// A prévia e os controles de atualização só explicam como atualizar manualmente.
+const MANUAL_UPDATE = 'Busca de atualizações desligada. No terminal, rode claude plugin update ipm-esforco@ipm-esforco-local'
+function checkUpdateNow($: EngineInterface) {
+  $.ui.toast(MANUAL_UPDATE)
 }
-// The Settings header's "Check for updates": idle, checking, up to date, or the version found (then the button installs it).
-const updateCheck = atom({ plugin: 'ipm-esforco', key: 'updateCheck' } as const, 'idle')
-/** Looks now, ignoring a Later pressed earlier (asking is a decision to look), and says what it found in the button. */
-async function checkUpdateNow($: EngineInterface) {
-  await update($, updateCheck, () => 'checking')
-  await $.store.set('updateHidden', null).catch(() => undefined)
-  // An Updated or failed card left from earlier made checkUpdate skip the look and the button said Atualizado.
-  await update($, updateCard, c => (c && (c.stage === 'done' || c.stage === 'failed') ? null : c))
-  await checkUpdate($).catch((error: unknown) => { lastUpdateCheck = `check failed: ${String(error).slice(0, 120)}` })
-  const card = await read($, updateCard)
-  await update($, updateCheck, () => (card && card.stage === 'offer' ? `found ${card.version}` : 'newest'))
-  // "Atualizado" goes back to the button after a few seconds; a found version stays until it is installed or put away.
-  if (!(card && card.stage === 'offer')) $.clock.after(5000, () => void update($, updateCheck, cur => (cur === 'newest' ? 'idle' : cur)))
+function runUpdate($: EngineInterface) {
+  $.ui.toast(MANUAL_UPDATE)
 }
-// The repo is public, so HTTPS needs no key (only this repo's address is rewritten). Without it, git reaches GitHub
-// over SSH and fails for anyone with no SSH key there ("make sure you have the correct access rights").
-const GITHUB_OVER_HTTPS = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'url.https://github.com/HeyCubit/.insteadOf', GIT_CONFIG_VALUE_0: 'git@github.com:HeyCubit/' }
 /** The line of a failed `claude plugin` run that says what went wrong: git's own `fatal:`/`error:` line, else the
  * CLI's ✘ line, else the last line. The last line alone was often the tail of a wrapped sentence. */
 export function updateFailure(output: string): string {
@@ -3253,67 +3130,7 @@ async function runClaude($: EngineInterface, args: string[], opts: Parameters<En
   }
   throw last
 }
-/** Update pressed: the marketplace and the plugin are updated as `claude plugin` does, then the plugins reloaded so
- * the new version runs in this chat. The new module shows "Updated" (see session.start). */
-async function runUpdate($: EngineInterface, card: UpdateCard) {
-  await update($, updateCard, () => ({ ...card, stage: 'updating' }))
-  const step = async (args: string[]) => {
-    const r = await runClaude($, args, { timeoutMs: 180_000, env: GITHUB_OVER_HTTPS })
-    if (r.exitCode !== 0) throw new Error(updateFailure(r.stderr || r.stdout) || `claude ${args.join(' ')} failed`)
-  }
-  try {
-    // This install's own marketplace: effortless for users, effortless-dev on the dev channel.
-    await step(['plugin', 'marketplace', 'update', pluginId($).split('@')[1]])
-    await step(['plugin', 'update', pluginId($)])
-  } catch (error) {
-    const message = String(error instanceof Error ? error.message : error)
-    // No CLI anywhere (a desktop-only install): say what to install, not the engine's ENOENT.
-    const home = await homeDir($)
-    await update($, updateCard, () => ({ ...card, stage: 'failed', detail: noClaudeHint(message, home) ?? message }))
-    return
-  }
-  // The desktop app keeps this chat on the folder it started with, and a reload reads that folder again: so the new
-  // version's files go into it, or the reload would bring back the old code.
-  await syncRunningCopy($).catch(() => undefined)
-  const now = await $.clock.now()
-  await $.store.set('updatedTo', { version: card.version, note: card.note, at: now })
-  // Installed, not yet running: only the new code, once loaded, says "Loaded in this chat" (afterLoad).
-  await update($, updateCard, () => ({ ...card, stage: 'done', at: now, detail: UPDATE_LOADING }))
-  // The reload loads the new version here; where the app takes no command from a plugin, it is typed for Enter.
-  const reloaded = await $.command.run({ command: 'reload-plugins', args: RELOAD_ARGS } as never).then(() => true, () => false)
-  if (!reloaded && (await typeCommand($, `/reload-plugins ${RELOAD_ARGS}`)))
-    await update($, updateCard, c => (c ? { ...c, detail: 'Aperte Enter pra carregar' } : c))
-  // Still this code's words after a while: the reload did not load the new version, so a new chat has to.
-  $.clock.after(UPDATE_LOAD_WAIT_MS, () => void update($, updateCard, c => (c && c.at === now && c.detail === UPDATE_LOADING ? { ...c, detail: 'Instalado. Abra um chat novo pra carregar.' } : c)))
-}
-/** The command that puts the installed version's files over the running copy, or nothing when they are the same folder or
- * either is not a plugin cache folder (a working copy is never written over). */
-export function syncPlan(running: string, installed: string | undefined): string[] | undefined {
-  const norm = (x: string) => x.replace(/[\\/]+$/, '').replaceAll('\\', '/')
-  const cached = (x: string) => /\/cache\//.test(norm(x))
-  if (!installed || norm(installed) === norm(running) || !cached(installed) || !cached(running)) return undefined
-  return /^[A-Za-z]:|\\/.test(running)
-    ? ['robocopy', installed, running, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP']
-    : ['cp', '-R', `${installed}/.`, running]
-}
-/** Copies the files of the version just installed into the folder this chat runs from, when the two differ. A failed
- * copy leaves the reload as it was. */
-async function syncRunningCopy($: EngineInterface) {
-  const home = $.plugin.root.replace(/[\\/]cache[\\/].*$/, '')
-  const record = JSON.parse(String(await $.fs.read(`${home}/installed_plugins.json`))) as { plugins?: Record<string, { installPath?: unknown }[]> }
-  const installed = record.plugins?.[pluginId($)]?.map(x => x.installPath).filter((x): x is string => typeof x === 'string').at(-1)
-  const argv = syncPlan($.plugin.root, installed)
-  if (!argv) return
-  const r = await $.process.run(argv, { timeoutMs: 120_000 })
-  // robocopy answers below 8 when it copied (1 = files copied).
-  if (argv[0] === 'robocopy' ? r.exitCode >= 8 : r.exitCode !== 0) throw new Error(`copy failed (${r.exitCode})`)
-}
-// The reload is queued until Claude is idle: pressed mid-reply, it waits for the reply to finish.
-const UPDATE_LOADING = 'Instalado. Carrega assim que o Claude ficar livre.'
-/** A plain /reload-plugins holds back a change that would make the next message re-read the chat without the cache
- * (new commands do), says "installed but not applied" and keeps the old code running. Update was pressed: apply it. */
 export const RELOAD_ARGS = '--force'
-const UPDATE_LOAD_WAIT_MS = 15_000
 /** The update card above the prompt: the offer, the moving art while it updates, green once done. */
 function updateCardTree($: EngineInterface, e: RenderInput<'AbovePrompt'>, card: UpdateCard) {
   const { Box, Text, Svg, Button, Link } = themedEls($.ui.resolve(e))
@@ -3350,7 +3167,7 @@ function updateCardTree($: EngineInterface, e: RenderInput<'AbovePrompt'>, card:
   const controls =
     card.stage === 'offer'
       ? [
-          own('update-go-box', <Button key="update-go" variant="primary" label="Atualizar" onPress={() => runUpdate($, card)} />),
+          own('update-go-box', <Button key="update-go" variant="primary" label="Atualizar" onPress={() => runUpdate($)} />),
           own('update-later-box', <Button key="update-later" variant="secondary" label="Depois" onPress={hide} />),
         ]
       : card.stage === 'failed'
@@ -3362,7 +3179,7 @@ function updateCardTree($: EngineInterface, e: RenderInput<'AbovePrompt'>, card:
                   $.ui.toast(r.isCopied ? 'Comando de instalação copiado. Cole no PowerShell ou no Terminal e reabra o app.' : `IPM Effort: rode ${installLine}`)
                 }} />)]
               : []),
-            own('update-go-box', <Button key="update-go" variant="primary" label="Tentar de novo" onPress={() => runUpdate($, card)} />),
+            own('update-go-box', <Button key="update-go" variant="primary" label="Tentar de novo" onPress={() => runUpdate($)} />),
             own('update-close-box', <Button key="update-close" plain label="✕" hover={{ backgroundColor: CARD_CLOSE_HOVER }} onPress={hide} />),
           ]
         : landed
@@ -3560,8 +3377,7 @@ const AUTO_GLOW_H = 37
 /** The cold band's rim: the Auto glow's light in ice, breathing slowly for as long as the band shows, so a cold chat
  * looks alive rather than parked. Placed by the clock (inPhase), so a redraw picks up where the breath was. */
 const COLD_GLOW_MS = 4200
-/** This install's id: effortless@effortless for users, effortless@effortless-dev on the dev channel. Read off the
- * cache path (…/plugins/cache/<marketplace>/effortless/<version>). */
+/** This install's id, read from the marketplace in the plugin cache path. */
 const pluginId = ($: EngineInterface) => `ipm-esforco@${$.plugin.root.match(/cache[\\/]([^\\/]+)[\\/]/)?.[1] ?? 'ipm-esforco-local'}`
 
 /** The rim in the brand's violet while the judge decides: it lights up and stays at full while it thinks, then fades from
@@ -3632,11 +3448,11 @@ let judgeStartedAt = 0
 let judgeEndedAt: number | null = 0
 /** The verdict is in: the rim starts fading now, together with the effort word's flash, not after the effort and model
  * are applied (that came a beat later and read as a second glow). Redraws when the fade swaps in and once it is over. */
-async function endJudgeGlow($: EngineInterface, why: string) {
+async function endJudgeGlow($: EngineInterface, why: 'verdict' | 'end') {
   if (judgeEndedAt !== null) return
   judgeEndedAt = await $.clock.now().catch(() => Date.now())
   const fadeAt = Math.max(judgeEndedAt, judgeStartedAt + JUDGE_RISE_MS) - judgeEndedAt
-  renderLog.push(`${new Date().toISOString()} ${loadedSession} glow: ${why} ${judgeEndedAt - judgeStartedAt} ms after start, fade in ${fadeAt} ms`)
+  renderLog(why === 'verdict' ? 'glow_verdict' : 'glow_end', judgeEndedAt - judgeStartedAt, fadeAt)
   drawGlowSteps($, fadeAt, JUDGE_FADE_MS)
   $.ui.invalidate('ui.render')
 }
@@ -3677,7 +3493,7 @@ function origemEscolha(by: Pick['by'] | undefined) {
   return by === 'haiku' ? 'Haiku' : 'Auto'
 }
 
-/** The dashboard: what effortless is doing, and Auto, Handoff and settings. The slot above the prompt at rest. */
+/** The dashboard: what IPM Effort is doing, and Auto, Handoff and settings. The slot above the prompt at rest. */
 async function dashboardBand($: EngineInterface, e: RenderInput<'AbovePrompt'>) {
   const els = themedEls($.ui.resolve(e))
   const { Box, Text, Button } = els
@@ -3803,7 +3619,7 @@ async function dashboardBand($: EngineInterface, e: RenderInput<'AbovePrompt'>) 
   glowReadAt = Date.now()
   const glowNow = (await $.clock.now().catch(() => nowMs)) + drawLead
   const glowSource = Svg ? judgeGlowAt(judgeStartedAt, judgeEndedAt, glowNow, BAR_GLOW) : null
-  if (glowSource && judgeEndedAt !== null) renderLog.push(`${new Date().toISOString()} ${loadedSession} glow: fade drawn at +${Math.round(glowNow - Math.max(judgeEndedAt, judgeStartedAt + JUDGE_RISE_MS))} ms, lead ${Math.round(drawLead)} ms, ${Math.round(glowNow - drawLead - nowMs)} ms after the draw began`)
+  if (glowSource && judgeEndedAt !== null) renderLog('fade', glowNow - Math.max(judgeEndedAt, judgeStartedAt + JUDGE_RISE_MS), drawLead, glowNow - drawLead - nowMs)
   return (
     <Box key="dash" position="relative" flexDirection="row" alignItems="center" paddingX={1} overflow="hidden"
       backgroundColor={BAR_BG} borderStyle="round" borderColor={BAR_EDGE}>
@@ -3815,7 +3631,7 @@ async function dashboardBand($: EngineInterface, e: RenderInput<'AbovePrompt'>) 
           </Box>
         ) : null
       ) : null}
-      {Svg && v.auto && nowMs - autoOnAt < AUTO_GLOW_MS && renderLog.push(`glow ${v.auto ? 'on' : 'off'} at ${nowMs - autoOnAt} ms`) ? (
+      {Svg && v.auto && nowMs - autoOnAt < AUTO_GLOW_MS && renderLog('auto_on', nowMs - autoOnAt) ? (
         <Box key="dash-auto-glow" position="absolute" top={0} left={0} right={0} bottom={0}>
           <Svg source={inPhase(autoGlowSvg(v.auto, BAR_GLOW), nowMs - autoOnAt)} alt="" width={AUTO_GLOW_W} height={AUTO_GLOW_H} />
         </Box>
@@ -3951,7 +3767,7 @@ async function effortRows($: EngineInterface, e: RenderInput<'AbovePrompt'>, opt
   const { auto, autoModel, current, judging, wanted, shownByApp } = v
   const inUse = v.modelNow ?? (await sessionModel($))
   const effortNow = effortOf(v, inUse)
-  // The model row is paused: effort first. EFFORTLESS_MODEL_UI=1 brings it back.
+  // The model row is paused: effort first. IPM_EFFORT_MODEL_UI=1 brings it back.
   const showModel = (await envModelUi($)) === '1'
 
   const setEffort = (level: Effort) => () => pickEffort($, level)
@@ -4095,7 +3911,7 @@ export function helperFloor(floor: Effort, ceiling: Effort): Effort {
 /** The judge's effort for a subagent's task, within the person's slider, Min and Max and save mode; null without a verdict. */
 async function helperEffort($: EngineInterface, prompt: string, type: string): Promise<Pick | null> {
   const { verdict } = await judge($, helperQuestion(prompt, type), null)
-  if (!verdict || verdict.why === UNSURE) return null
+  if (!verdict) return null
   const saving = (await read($, saveUntil)) !== null
   const leaned = tipped(verdict.effort, verdict.sure, config.bias)
   const effort = capped(bounded(leaned, helperFloor(config.floor, config.ceiling), config.ceiling), saving)
@@ -4115,7 +3931,7 @@ async function helperEffortOf($: EngineInterface, id: string): Promise<Effort | 
   return match.effort
 }
 
-/** Counts one request of a helper the judge steered, for /effortless stats. */
+/** Counts one request of a helper the judge steered, for /esforco stats. */
 async function helperTally($: EngineInterface, usage: Parameters<typeof weighted>[0]) {
   await update($, saved, old => {
     const t = asSpent(old)
@@ -4125,12 +3941,26 @@ async function helperTally($: EngineInterface, usage: Parameters<typeof weighted
 
 /** A file read or changed by the main chat or an agent: added to the map, its imports read the first time. */
 async function fileTouched($: EngineInterface, path: string, edited: boolean, by: string) {
-  const rel = relPath(path, await $.session.root())
+  const root = await $.session.root()
+  const rel = relPathIn(path, root)
   if (!rel) return
   const now = await $.clock.now()
   const known = (await read($, agentFiles)).find(f => f.path === rel)
   let imports: string[] | undefined
-  if (!known || edited) imports = importsOf(rel, await $.fs.read(path).then(t => t.slice(0, 512_000), () => ''))
+  if (!known || edited) {
+    // A grafia pode estar dentro do projeto e um link apontar para fora.
+    const absolute = `${root.replace(/[\\/]+$/, '')}/${rel}`
+    const [base, file] = await Promise.all([
+      $.fs.stat(root, { resolve: true }),
+      $.fs.stat(absolute, { resolve: true }),
+    ])
+    if (!base.realPath || !file.realPath || base.kind !== 'dir' || file.kind !== 'file') return
+    // Em POSIX, uma barra invertida pode fazer parte do nome de outra pasta.
+    const sep = base.realPath.includes('\\') && !base.realPath.startsWith('/') ? '\\' : '/'
+    const prefix = base.realPath.endsWith(sep) ? base.realPath : base.realPath + sep
+    if (!file.realPath.startsWith(prefix) || !relPathIn(file.realPath, base.realPath)) return
+    imports = importsOf(rel, await $.fs.read(file.realPath).then(t => t.slice(0, 512_000), () => ''))
+  }
   await update($, agentFiles, list => withTouch(list, rel, edited, by, now, imports))
 }
 
@@ -4295,16 +4125,13 @@ export const register: Register = (on, options) => {
     const retomada = regrasCarregando.then(() => lerFase($, '')).then(() => atualizarOrquestradora($)).catch(() => undefined)
     // Everything the first draw needs, asked for at once: one after the other they held the start (and with it the
     // band) for a second or more. What the draw does not need runs after, unawaited.
-    const [sid, storedAuto, storedAutoModel, storedPick, setupDone] = await Promise.all([
-      $.session.id().catch(() => '?'),
+    const [storedAuto, storedAutoModel, storedPick, setupDone] = await Promise.all([
       $.store.get('isAuto').catch(() => null),
       $.store.get('isAutoModel').catch(() => null),
       $.store.get('pick').catch(() => null) as Promise<Pick | null>,
       $.store.get('setupDone').catch(() => null),
       retomada,
     ])
-    // Which chat this load serves, and when it started: each chat has its own render log.
-    loadedSession = String(sid).slice(0, 8)
     await Promise.all([
       typeof storedAuto === 'boolean' ? update($, isAuto, () => storedAuto) : null,
       typeof storedAutoModel === 'boolean' ? update($, isAutoModel, () => storedAutoModel) : null,
@@ -4313,7 +4140,7 @@ export const register: Register = (on, options) => {
       // The first time the mod runs, the setup guide opens above the prompt.
       setupDone !== true ? update($, setupStep, () => 'perfil').then(() => update($, setupPending, () => true)) : null,
     ])
-    // The command file lists /effortless before the session starts; registering it here makes plain /effortless the
+    // The command file lists /esforco before the session starts; registering it here makes plain /esforco the
     // mod's own command afterwards, instead of the file run as a skill.
     void $.command.register({ name: 'esforco', description: 'IPM Effort: regras, relatorio, contexto, settings, handoff, auto, stats.' }).catch(() => undefined)
     void $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).then(t => { ownVersion = String(JSON.parse(String(t)).version ?? '') }).catch(() => undefined)
@@ -4323,7 +4150,7 @@ export const register: Register = (on, options) => {
     // Clear the status entry older versions set.
     $.ui.status(undefined)
     void $.session.model().then(m => modelIs($, m)).catch(() => undefined)
-    renderLog.push(`${new Date().toISOString()} ${loadedSession} session.start (${e.surface ?? '?'}), ready in ${Date.now() - sessionStarted} ms`)
+    renderLog('session_start', Date.now() - sessionStarted)
     void writeRenderLog($).catch(() => undefined)
     return next(e)
   })
@@ -4366,7 +4193,7 @@ export const register: Register = (on, options) => {
     return result
   })
 
-  // /effortless is a command file in the plugin (commands/effortless.md), so the app lists it before the session has
+  // /esforco is a command file in the plugin (commands/esforco.md), so the app lists it before the session has
   // started; this hook answers it, and the file's text never reaches the model. Both spellings the app may use.
   on('command.run', async ($, e, next) => {
     if (e.command !== 'esforco' && e.command !== 'ipm-esforco:esforco') return next(e)
@@ -4379,7 +4206,7 @@ export const register: Register = (on, options) => {
       return { text: await relatorioIpm($) }
     }
     if (arg === 'contexto') return { text: await contextoIpm($) }
-    // /effortless card offer|updating|done|failed: draws that update card with made-up text, to look at it before a publish.
+    // /esforco card offer|updating|done|failed: draws that update card with made-up text, to look at it before a publish.
     if (arg.startsWith('card')) {
       const stage = arg.slice(4).trim() || 'done'
       const stages = ['offer', 'updating', 'done', 'failed']
@@ -4397,11 +4224,8 @@ export const register: Register = (on, options) => {
       return { text: `O cartão de atualização mostra o visual "${stage}" (uma prévia). /esforco card off limpa.` }
     }
     if (arg === 'update') {
-      await checkUpdate($).catch(() => undefined)
-      const card = await read($, updateCard)
-      if (!card || card.stage === 'done') return { text: `IPM Effort ${(await installedVersion($)) ?? ''} is the newest (${lastUpdateCheck}).` }
-      void runUpdate($, card)
-      return { text: `Atualizando para ${card.version}…` }
+      runUpdate($)
+      return { text: MANUAL_UPDATE }
     }
     if (arg === 'agents' || arg === 'agents demo') {
       if (arg === 'agents demo') {
@@ -4540,7 +4364,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
           const proposta = novoIdProposta(`${sid}\u0000${pedidosDaSessao}\u0000${await $.clock.now().catch(() => Date.now())}\u0000${e.text}`)
           propostaPendente = proposta
           await atualizarVinculo($, sid, v => ({ ...v, pendente: proposta }))
-          void proof($, `projeto de várias fases em "${e.text.slice(0, 50)}": instrução de orquestração (plano ${proposta})`)
+          void proof($, 'project', { size: e.text.length })
           $.ui.invalidate('ui.render')
           return next({ ...e, context: [...(e.context ?? []), instrucaoOrquestracao(perfilLocal?.orquestracao, proposta)] })
         }
@@ -4573,7 +4397,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
     const wantsEffort = await read($, isAuto)
     const wantsModel = await read($, isAutoModel)
     // A typed slash command is judged only when it is a skill or a custom command (what the person added); the app's own
-    // (/compact, /clear, /model) and effortless's never are. The judge is told what the command is, since its name alone says little.
+    // (/compact, /clear, /model) and the plugin's never are. The judge is told what the command is, since its name alone says little.
     if (!byPerson || (slash && !skill) || (!wantsEffort && !wantsModel)) return seguir()
     // On a model where an effort change rewrites the cache, Auto waits instead of judging.
     const modelId = await $.session.model()
@@ -4592,7 +4416,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
       && (isFollowUp(e.text) || decidirPedido(regras, e.text)?.esforco === 'herda')
       && !endsOnQuestion(await recentContext($).catch(() => ''))) {
       await countPrompt($, before.effort, undefined, 0, 0)
-      void proof($, `follow-up "${e.text.trim()}": keeping ${before.effort}`)
+      void proof($, 'follow_up', { size: e.text.length, effort: before.effort })
       return seguir()
     }
     // "max effort", "effort: low": the person said the level, so it runs, past Min, Max and save mode, and no judge is asked.
@@ -4613,14 +4437,14 @@ Resultado salvo em ${out}.md e ${out}.json` }
         await choose($, applied)
       }
       await countPrompt($, inUse !== 'haiku' ? named : undefined, 'named', 0, 0)
-      void proof($, `named level ${named} in "${e.text.slice(0, 50)}": no judge`)
+      void proof($, 'named', { size: e.text.length, effort: named })
       $.ui.invalidate('ui.render')
       return seguir()
     }
 
     judgeStartedAt = await $.clock.now().catch(() => Date.now())
     judgeEndedAt = null
-    renderLog.push(`${new Date().toISOString()} ${loadedSession} glow: start`)
+    renderLog('glow_start')
     drawGlowSteps($, 0, JUDGE_RISE_MS)
     // The band is drawn again as the judge starts, so the rise is placed by the clock from the first frame.
     $.ui.invalidate('ui.render')
@@ -4638,12 +4462,9 @@ Resultado salvo em ${out}.md e ${out}.json` }
       projetoDoJuiz = projeto
       const ms = Date.now() - startedAt
       await countPrompt($, wantsEffort && inUse !== 'haiku' ? verdict?.effort : undefined, verdict?.by, ms, judgeTokens)
-      void proof(
-        $,
-        verdict
-          ? `judged by ${verdict.by} in ${ms} ms: ${verdict.model}/${verdict.effort} (${verdict.why}) for "${e.text.slice(0, 50)}"`
-          : `no verdict after ${ms} ms for "${e.text.slice(0, 50)}"`,
-      )
+      void proof($, !verdict ? 'no_verdict' : verdict.by === 'regra' ? 'rule' : 'judged', {
+        model: verdict?.model, effort: verdict?.effort, size: e.text.length, ms,
+      })
       $.ui.invalidate('ui.render')
       if (verdict) {
         // Effort follows the verdict at once, when Auto is on for effort. The model stays: switching it
@@ -4666,7 +4487,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
           const running = await read($, pick)
           if (midTurn && running && EFFORTS.indexOf(effort) < EFFORTS.indexOf(running.effort)) {
             heldPick = applied
-            void proof($, `typed mid-turn: ${effort} waits, the running turn keeps ${running.effort}`)
+            void proof($, 'held', { effort })
           } else {
             heldPick = null
             await choose($, applied)
@@ -4682,17 +4503,17 @@ Resultado salvo em ${out}.md e ${out}.json` }
           if (anterior && looksLikeRedo(e.text)) {
             stayUp = REDO_STAY_PROMPTS
             await update($, saved, old => ({ ...asSpent(old), redone: asSpent(old).redone + 1 }))
-            void proof($, `redo after ${anterior.modelo}: the next ${REDO_STAY_PROMPTS} prompts stay on ${inUse}`)
+            void proof($, 'redo', { model: inUse })
           }
           if (stayUp > 0) {
             stayUp--
-            if (to) void proof($, `stays on ${inUse}: a cheaper answer was just redone (${stayUp} more)`)
+            if (to) void proof($, 'stay', { model: inUse })
             to = null
           }
           // A switch to a model whose cache is cold writes the whole chat to it: stay when that costs more than it saves.
           const now = await $.clock.now().catch(() => Date.now())
           if (to && !routeWorth(to, inUse, lastContext?.tokens ?? 0, { to: isWarm(to, now), inUse: !(cacheExpires > 0 && now >= cacheExpires) })) {
-            void proof($, `stays on ${inUse}: ${to} has a cold cache, switching would cost more`)
+            void proof($, 'cold', { model: inUse })
             to = null
           }
           if (to) await update($, saved, old => ({ ...asSpent(old), moved: asSpent(old).moved + 1 }))
@@ -4750,7 +4571,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
           .catch(() => undefined)
       }
       if (papel && papel.esforco !== 'herda' && typeof e.effort === 'string' && keyOf(e.model) !== 'haiku') {
-        if (e.index === 0) void proof($, `IPM: subagente ${e.agentId} (${papel.regra}, ${e.model}): esforço ${e.effort} -> ${papel.esforco}`)
+        if (e.index === 0) void proof($, 'agent_role', { model: e.model, effort: papel.esforco })
         return yield* send({ ...e, effort: papel.esforco })
       }
     }
@@ -4774,7 +4595,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
         await update($, isAuto, () => false)
         await $.store.set('isAuto', false)
         await choose($, { model: destinoPedido?.modelo ?? await sessionModel($), effort: seen, why: 'escolha no aplicativo', by: 'manual' })
-        void proof($, `request ${e.index}: you set effort ${seen} yourself, Auto off`)
+        void proof($, 'manual', { index: e.index, effort: seen })
         // The app has no event for its effort picker: this is the first request after the pick, so say it plainly.
         $.ui.toast(`IPM Effort: Auto desligado. Você escolheu ${EFFORT_LABELS[seen as Effort] ?? seen}; ligue o Auto pra devolver o controle.`)
         if (!destinoPedido) return yield* send(e)
@@ -4788,7 +4609,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
       const to = MODELS.find(m => m.key === destino)!.id
       const picked = await read($, pick)
       const effort = picked?.effort ?? e.effort
-      void proof($, `request ${e.index}: ${e.model} -> ${to} at ${effort}`)
+      void proof($, 'route', { index: e.index, model: to, effort })
       const result = yield* send({ ...e, model: to, effort })
       if (picked && picked.by !== 'manual' && result.usage) await tally($, picked.effort, result.usage)
       return result
@@ -4797,7 +4618,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
     if (e.agentId !== undefined && config.helpers === 'on' && typeof e.effort === 'string' && keyOf(e.model) !== 'haiku') {
       const effort = await helperEffortOf($, e.agentId)
       if (effort) {
-        if (e.index === 0) void proof($, `helper ${e.agentId} request 0 (${e.model}): effort ${e.effort} -> ${effort}`)
+        if (e.index === 0) void proof($, 'helper', { model: e.model, effort })
         const result = yield* send({ ...e, effort })
         if (result.usage) await helperTally($, result.usage).catch(() => undefined)
         return result
@@ -4816,18 +4637,15 @@ Resultado salvo em ${out}.md e ${out}.json` }
       if (p.by === 'manual') return yield* send(e)
       const floor = helperFloor(config.floor, config.ceiling)
       const effort = EFFORTS.indexOf(p.effort) < EFFORTS.indexOf(floor) ? floor : p.effort
-      if (e.index === 0) void proof($, `subagent ${e.agentId} (${e.model}): effort ${e.effort ?? 'none'} -> ${effort}, the turn's`)
+      if (e.index === 0) void proof($, 'agent', { model: e.model, effort })
       return yield* send({ ...e, effort })
     }
-    if (e.agentId === undefined) void proof($, `request ${e.index} (${e.model}): effort ${e.effort ?? 'none'} -> ${p.effort}`)
+    if (e.agentId === undefined) void proof($, 'request', { index: e.index, model: e.model, effort: p.effort })
     const result = yield* send({ ...e, effort: p.effort })
     // Only requests Auto steered count.
     if (e.agentId === undefined && p.by !== 'manual' && result.usage) {
       await tally($, p.effort, result.usage)
-      void proof(
-        $,
-        `response ${e.index} at ${p.effort}: ${result.usage.output_tokens} out, ${result.usage.cache_read_input_tokens ?? 0} cache read, ${result.usage.cache_creation_input_tokens ?? 0} cache write`,
-      )
+      void proof($, 'response', { index: e.index, effort: p.effort, tokens: result.usage.output_tokens })
     }
     return result
   })
@@ -4835,7 +4653,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
   // The only desktop UI: the effort in use, as purple text in the prompt footer, under the chat box, and a small
   // button that switches Auto off and on. A Button cannot be coloured and the footer draws no outline or tint, so
   // plain Text is what is purple. While the judge decides it says "Decidindo…", for a moment after Auto switches the level it says
-  // "Low → High", and while Auto is off it says "Off" in the dim colour. Auto is switched with /effortless auto.
+  // "Low → High", and while Auto is off it says "Off" in the dim colour. Auto is switched with /esforco auto.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     await garantirRegras($)
     // The dashboard look keeps all of this in the band above the prompt; the app's own footer shows.
@@ -4997,7 +4815,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
       if ('agentId' in result && result.agentId) {
         papelDoAgente.set(result.agentId, espera.papel)
         void contar($, 'papeis', espera.papel.regra).catch(() => undefined)
-        void proof($, `IPM: subagente ${e.subagentType} "${e.description}": ${result.model ?? '?'} · ${espera.papel.esforco} (${espera.papel.regra})`)
+        void proof($, 'spawn_role', { model: result.model, effort: espera.papel.esforco })
       }
     }
     if (waiting) {
@@ -5008,7 +4826,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
           const t = asSpent(old)
           return { ...t, helpers: { ...t.helpers, runs: { ...t.helpers.runs, [waiting.effort]: (t.helpers.runs[waiting.effort] ?? 0) + 1 } } }
         }).catch(() => undefined)
-        void proof($, `helper ${e.subagentType} "${e.description}": ${waiting.effort} (${helper?.why})`)
+        void proof($, 'spawn_helper', { effort: waiting.effort })
       }
     }
     if (e.isTeammate || e.workflow || !('agentId' in result) || !result.agentId) return result
@@ -5078,7 +4896,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
     if (!touch && !known && !(id === undefined && isList)) return next(e)
     if (known && id !== undefined) {
       const now = await $.clock.now()
-      const file = touch ? (relPath(touch.path, await $.session.root()) ?? undefined) : undefined
+      const file = touch ? (relPathIn(touch.path, await $.session.root()) ?? undefined) : undefined
       await agentSet($, id, a => ({ ...a, now: toolLine(e.tool, input), toolSince: now, file }))
     }
     const result = await next(e)
@@ -5141,7 +4959,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
 
   // Above the prompt: the terminal's rows (effort steps, Auto, and the model row when it is switched on).
   // On desktop nothing is drawn here, except the question when the judge suggests another model.
-  // Draws the bands and the settings panel. Counted and guarded so /effortless debug can say whether the app asks
+  // Draws the bands and the settings panel. Counted and guarded so /esforco debug can say whether the app asks
   // for it at all and whether drawing failed: an error here otherwise only leaves the slot empty.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     await garantirRegras($)
@@ -5153,10 +4971,10 @@ Resultado salvo em ${out}.md e ${out}.json` }
     lastRenderAt = Date.now()
     void refreshAppearance($).catch(() => undefined)
     lastRenderProps = JSON.stringify(e.props).slice(0, 200)
-    renderLog.push(`${new Date(lastRenderAt).toISOString()} ${loadedSession} ${lastRenderProps}`)
+    renderLog('draw')
     if (!firstDrawLogged) {
       firstDrawLogged = true
-      renderLog.push(`${new Date().toISOString()} ${loadedSession} first draw asked ${lastRenderAt - loadedAt} ms after load`)
+      renderLog('first_draw', lastRenderAt - loadedAt)
       void writeRenderLog($).catch(() => undefined)
     }
     try {
@@ -5186,7 +5004,6 @@ Resultado salvo em ${out}.md e ${out}.json` }
       // cannot open a file dialog, and a skill is run by its name anyway.
       const skillNames = await read($, installedSkills)
       // A plain button with its own handler: a dismiss-role button may be taken by the app before onPress runs.
-      const checking = await read($, updateCheck)
       const close = async () => {
         await update($, settingsDraft, () => ({}))
         await update($, settingsCard, () => null)
@@ -5353,7 +5170,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
       const headRow = (kids: unknown[]) => term
         ? <Box key="settings-head" flexDirection="row" flexWrap="wrap" justifyContent="space-between" columnGap={2}>{kids}</Box>
         : kids
-      const bugUrl = ownVersion ? `${REPORT_BUG_URL}?effortless=${encodeURIComponent(ownVersion)}` : REPORT_BUG_URL
+      const bugUrl = ownVersion ? `${REPORT_BUG_URL}?body=${encodeURIComponent(`IPM Effort v${ownVersion}`)}` : REPORT_BUG_URL
       // O fundo de pontos e brilhos: só no app, com o tema IPM e escuro. O texto de apoio ganha uma cor fixa sobre ele.
       const comFundo = !term && Boolean(Svg) && BAR_IPM && !APP_CLARO
       const apagado = comFundo ? FUNDO_APAGADO : DASH_DIM
@@ -5400,20 +5217,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
             {dirty ? <Text color={comFundo ? FUNDO_APAGADO : undefined} dimColor={!comFundo}> · alterações por salvar</Text> : null}
           </Box>,
           <Box key="settings-actions" {...(term ? { flexShrink: 1, flexWrap: 'wrap', columnGap: 2 } : { position: 'absolute', top: 0, right: 2, height: 2.5, gap: 2 })} flexDirection="row" alignItems="center">
-            {checking === 'checking' ? (
-              <Text color={comFundo ? FUNDO_APAGADO : undefined} dimColor={!comFundo}>Verificando…</Text>
-            ) : checking === 'newest' ? (
-              <Text color={comFundo ? FUNDO_APAGADO : undefined} dimColor={!comFundo}>✓ Atualizado</Text>
-            ) : checking.startsWith('found ') && (!ownVersion || isNewer(checking.slice(6), ownVersion)) ? (
-              <Button key="settings-update" variant="primary" label={`Atualizar para ${checking.slice(6)}`} onPress={async () => {
-                const card = await read($, updateCard)
-                await update($, updateCheck, () => 'idle')
-                if (card) void runUpdate($, card)
-                await close()
-              }} />
-            ) : (
-              <Button key="settings-check-update" plain dimColor={!comFundo} label="Buscar atualizações" onPress={() => void checkUpdateNow($)} />
-            )}
+            <Button key="settings-check-update" plain dimColor={!comFundo} label="Buscar atualizações" onPress={() => checkUpdateNow($)} />
             {/* A terminal without link support prints the whole address after the label, so there it copies instead. */}
             {term ? (
               <Button key="settings-bug" plain dimColor={!comFundo} label="Reportar um bug" onPress={async () => {
@@ -5441,7 +5245,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
               <Box key="simple-effort" flexDirection="row" flexWrap="wrap" gap={1} alignItems={term || !Svg ? 'center' : 'flex-start'}>
                 <Box width={9} flexShrink={0}><Text color={DASH_TEXT} bold>Esforço</Text></Box>
                 {term || !Svg ? (
-                  // No terminal, os pontinhos do effortless: ◉ no escolhido, ○ nos outros, um clique escolhe.
+                  // No terminal, os pontinhos: ◉ no escolhido, ○ nos outros, um clique escolhe.
                   NIVEIS.map(v => (
                     <Button key={`settings-effort-${v}`} plain dimColor={v !== nivel}
                       label={`${v === nivel ? '◉' : '○'} ${v === 'auto' ? 'Auto' : EFFORT_LABELS[v]}`} onPress={() => setNivel(v)} />
@@ -5971,7 +5775,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
     }
     // A handoff or compact running or just done: said above the prompt, where it is seen at once.
     // A new version: offered, updating, or just updated (gone after UPDATED_CARD_MS or ✕). Desktop only; the terminal
-    // has /effortless update.
+    // has /esforco update.
     const savedAt = (await $.store.get('settingsSavedAt').catch(() => null)) as number | null
     if (typeof savedAt === 'number') {
       const since = (await $.clock.now().catch(() => Date.now())) - savedAt
@@ -6126,7 +5930,7 @@ Resultado salvo em ${out}.md e ${out}.json` }
       // How long the draws take, for the first few after a load: the render log says where a slow start goes.
       if (drawsTimed < 5) {
         drawsTimed++
-        renderLog.push(`${new Date().toISOString()} ${loadedSession} draw took ${Date.now() - lastRenderAt} ms`)
+        renderLog('draw_ms', Date.now() - lastRenderAt)
       }
     }
   })

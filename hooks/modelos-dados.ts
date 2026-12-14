@@ -1,4 +1,4 @@
-// GERADO por tools/gerar-modelos.sh a partir de data/effortless-modelos.json. Não edite à mão.
+// Dados gerados para o guia de modelos. Não edite à mão.
 const dados = {
   "versao": 1,
   "fonte": "Artificial Analysis · Intelligence Index v5.0.1 · 15 configurações · 12 nov 2026",

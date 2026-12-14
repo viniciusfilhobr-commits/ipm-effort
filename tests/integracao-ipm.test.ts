@@ -11,7 +11,7 @@ const USAGE = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, c
 function engine(on: On, env: Record<string, string> = {}, avisos: string[] = [], mensagens: { role: string; text: string }[] = [], modeloDaSessao = SESSION_MODEL) {
   mock.store(on)
   mock.clock(on)
-  mock.env(on, { EFFORTLESS_MODEL_UI: '1', ...env })
+  mock.env(on, { IPM_EFFORT_MODEL_UI: '1', ...env })
   on('prompt.submit', (_$, e) => ({ text: e.text }))
   on('ui.status', () => ({ value: undefined }))
   on('ui.toast', (_$, e) => { avisos.push(JSON.stringify(e)); return { value: undefined } as never })
@@ -20,9 +20,10 @@ function engine(on: On, env: Record<string, string> = {}, avisos: string[] = [],
   on('command.run', () => ({ text: 'ok' }))
 }
 
-function judgeSays(on: On) {
+function judgeSays(on: On, modelos?: string[]) {
   const asked: string[] = []
   on('model.complete', (_$, e) => {
+    modelos?.push(e.model)
     asked.push(e.prompt)
     return {
       value: { isAnswered: true as const, text: '{"model":"opus","effort":"low","why":"explicação simples"}', usage: USAGE },
@@ -226,12 +227,12 @@ describe('IPM Effort · integração', () => {
       if (evento === 'command.run') comando = handler
     }) as On, {})
     const estado = {
-      state: { get: async ({ key }: { key: string }) => key === 'setupStep' ? { value: 'jev', version: 2 } : { version: 0 } },
+      state: { get: async ({ key }: { key: string }) => key === 'setupStep' ? { value: 'pick', version: 2 } : { version: 0 } },
       store: { get: async () => undefined },
     }
     const { text } = await comando(estado as unknown as EngineInterface, { ...COMANDO, args: 'debug' })
     expect(text).toContain('etapa do guia: perfil')
-    expect(text.toLowerCase()).not.toContain('jev')
+    expect(text).not.toContain('etapa do guia: pick')
   })
 
   test('/esforco regras valida as regras do perfil em uso', OPTIONS, async ($, on) => {
@@ -322,18 +323,21 @@ describe('IPM Effort · perfis', () => {
     expect(r.text).toContain('Perfil em uso: Vídeo auto')
   })
 
-  test('juiz só Claude: com TYPESAFE_API_KEY no ambiente, o Jev nunca é chamado e o Haiku julga', { options: { layout: 'minimal', judge: 'jev', typesafeKey: 'k' } } as never, async ($, on) => {
+  test('juiz só Claude: o Haiku julga sem consultar serviço externo mesmo com chave no ambiente', { options: { layout: 'minimal' } } as never, async ($, on) => {
     engine(on, { TYPESAFE_API_KEY: 'k' })
     const fetched: string[] = []
     on('http.fetch', (_$, e) => {
       fetched.push(String((e as { url?: string }).url))
       return { value: { status: 200, ok: true, headers: {}, text: '{}' } } as never
     })
-    const asked = judgeSays(on)
-    recordSteps(on)
+    const modelos: string[] = []
+    const asked = judgeSays(on, modelos)
+    const efforts = recordSteps(on)
     await submit($, 'explica como funciona o cache do prompt')
     await step($)
-    expect(fetched.filter(u => u.includes('typesafe'))).toEqual([])
+    expect(fetched.filter(u => u.toLowerCase().includes('typesafe'))).toEqual([])
+    expect(modelos).toEqual(['claude-haiku-5-5'])
+    expect(efforts).toEqual(['low'])
     expect(asked).toHaveLength(1)
   })
 })

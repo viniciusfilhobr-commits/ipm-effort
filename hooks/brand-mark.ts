@@ -1,5 +1,5 @@
 // A marca do ipm-esforco: o X do IPM, dois chevrons espelhados (">" à esquerda, "<" à direita) com as pontas no meio,
-// no lugar da estrela de quatro pontas do effortless. Forma medida linha a linha no emblema do
+// no lugar da estrela de quatro pontas. Forma medida linha a linha no emblema do
 // logo escuro do IPM (quadrado de lado 1): cada braço é um paralelogramo do canto até o
 // meio; o de cima-esquerda vai de (0,0) (0.5,0.227) (0.5,0.477) (0,0.25), e os outros três são o espelho dele. Na logo,
 // cada chevron dobra como fita: cima-esquerda e baixo-direita na face escura (#B84900), cima-direita e baixo-esquerda

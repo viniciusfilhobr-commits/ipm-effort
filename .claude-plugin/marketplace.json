@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "ipm-esforco",
-      "description": "IPM Effort (fork local do effortless).",
+      "description": "IPM Effort: esforço e modelo por perfil de trabalho",
       "source": "./",
       "category": "productivity"
     }

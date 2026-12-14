@@ -60,7 +60,7 @@ export type BarraNome = keyof typeof BARRAS
 export const BARRA_IPM: BarraNome = 'faixa'
 
 /** A arte da marca (o BRAND_SVG do mod) com a luz no laranja do IPM: as paradas violetas do degradê viram `luz`, mais
- * ou menos fortes, e o brilho vira `brilho`. As faíscas em estrela do effortless viram X pequenos do IPM (dois chevrons espelhados), no
+ * ou menos fortes, e o brilho vira `brilho`. As faíscas em estrela viram X pequenos do IPM (dois chevrons espelhados), no
  * mesmo lugar e com o mesmo piscar. Os riscos, o grão e as faíscas continuam brancos. */
 export function arteBarra(brandSvg: string, b: BarraIpm): string {
   return brandSvg

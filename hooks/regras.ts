@@ -2,7 +2,7 @@
 //
 // Ordem de decisão:
 //  1. Pedido na conversa principal: a primeira regra de `pedidos` que casa decide esforço (e modelo, que só troca no
-//     primeiro pedido da sessão). Nenhuma casa: o juiz Haiku do effortless decide, como antes.
+//     primeiro pedido da sessão). Nenhuma casa: o juiz Haiku decide.
 //  2. Subagente: a primeira regra de `papeis` que casa decide modelo e esforço. `fork` herda sempre (a ferramenta ignora).
 //  3. Ferramenta: a primeira `guarda` que casa barra ou avisa.
 // As regras da pasta (`<raiz>/.claude/regras-esforco.json`) vêm antes das do perfil em uso (hooks/perfis.ts).

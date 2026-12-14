@@ -10,8 +10,8 @@ export type Spent = {
   read: number
   out: number
   byEffort: Partial<Record<Effort, { prompts: number; cost: number }>>
-  /** How often each judge decided, the time it took in all (ms), and its tokens. */
-  judge: { jev: number; haiku: number; ms: number; tokens: number }
+  /** How often Haiku decided, the time it took in all (ms), and its tokens. */
+  judge: { haiku: number; ms: number; tokens: number }
   /** Prompts that ran on a cheaper model than the chat's, and how many of those the person then redid. */
   moved: number
   redone: number
@@ -26,7 +26,7 @@ export type Pick = {
   /** A few words on why, shown dim in the band. */
   why: string
   /** named: the person said the level in the prompt ("max effort"). */
-  by: 'jev' | 'haiku' | 'manual' | 'named' | 'regra'
+  by: 'haiku' | 'manual' | 'named' | 'regra'
   /** How sure the judge was of the effort, 0-1, when it said. */
   sure?: number
   /** Haiku only: why a handoff would suit now (a few words), when it said it would. */
@@ -114,7 +114,7 @@ export type AgentRec = {
   waitingSince?: number
   model?: string
   effort?: string
-  /** Why effortless picked that, a few words. */
+  /** Why IPM Effort picked that, a few words. */
   why?: string
   /** Weighted tokens so far. */
   cost?: number
@@ -160,7 +160,7 @@ declare module 'claude-code' {
       judgeTest: { ok: boolean | null; text: string } | null
       /** The reason the judge-down band was closed for. */
       judgeDownHidden: string | null
-      /** The effortless settings panel is open above the prompt. */
+      /** The IPM Effort settings panel is open above the prompt. */
       settingsOpen: boolean
       settingsCard: 'effort' | 'model' | 'judge' | 'handoff' | 'show' | null
       /** Changes made in the settings panel and not saved yet. */
@@ -202,7 +202,7 @@ declare module 'claude-code' {
       pick: Pick | null
       isJudging: boolean
       suggestion: ModelKey | null
-      /** O guia de modelos (data/effortless-modelos.json) para o último pedido: tarefa detectada e o que cada classe indica. */
+      /** O guia de modelos (hooks/modelos-dados.ts) para o último pedido: tarefa detectada e o que cada classe indica. */
       taskHint: string | null
       /** Estado da busca de atualização (desligada no fork IPM). */
       updateCheck: string

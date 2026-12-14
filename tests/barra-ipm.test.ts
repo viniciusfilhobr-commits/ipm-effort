@@ -46,7 +46,7 @@ describe('barra do tema IPM', () => {
     expect(arte).toContain(`d="${xPath(168, 8, 4.4)}"`)
   })
 
-  test('a marca é o X do IPM (dois chevrons espelhados), não a estrela do effortless', () => {
+  test('a marca é o X do IPM (dois chevrons espelhados), não a estrela', () => {
     expect(MARK_SVG).toContain(`d="${X_IPM}"`)
     // Quatro braços: ">" à esquerda e "<" à direita, com as pontas no meio, como na logo.
     expect(X_IPM.match(/M/g)).toHaveLength(4)

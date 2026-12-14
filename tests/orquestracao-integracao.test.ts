@@ -38,7 +38,7 @@ function engine(on: On, opts: { mensagens?: Msg[]; arquivos?: Record<string, str
   on('turn.complete', () => ({ text: '' }) as never)
   mock.store(on)
   mock.clock(on)
-  mock.env(on, { EFFORTLESS_MODEL_UI: '1', HOME: '/casa' })
+  mock.env(on, { IPM_EFFORT_MODEL_UI: '1', HOME: '/casa' })
   on('prompt.submit', (_$, e) => {
     contextos.push(e.context)
     return { text: e.text }

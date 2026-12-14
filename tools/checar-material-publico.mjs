@@ -17,7 +17,7 @@ function arquivos(pasta) {
 
 const PUBLICO = [
   ...['hooks', 'tests', 'tools', 'commands', 'types', 'sounds', '.claude-plugin'].flatMap(arquivos),
-  'README.md', 'LICENSE', 'tsconfig.json',
+  'README.md', 'SECURITY.md', 'LICENSE', 'tsconfig.json',
 ]
 
 const HISTORICO = [

@@ -151,7 +151,7 @@ export function takeCues(): Cue[] {
   return due
 }
 
-/** /effortless progress [ask|done|clear]: a demo task of five steps in the state asked for, to see the bar. */
+/** /esforco progress [ask|done|clear]: a demo task of five steps in the state asked for, to see the bar. */
 export function demoProgress(arg: string): { progress: Progress | null; cue?: Cue; text: string } {
   const demo = (completed: number, doing: boolean): ProgressStep[] =>
     [

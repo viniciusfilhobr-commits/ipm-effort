@@ -153,14 +153,27 @@ export function touchOf(tool: string, input: Record<string, unknown>): { path: s
   return null
 }
 
-/** A path relative to the project root, with forward slashes; null when it lies outside the root. */
+/** Resolve separadores e segmentos antes de montar o nome relativo à raiz da sessão. */
 export function relPath(path: string, root: string): string | null {
-  const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
-  const p = norm(path)
-  const r = norm(root)
-  if (!/^([a-zA-Z]:)?\//.test(p)) return p.replace(/^\.\//, '')
-  if (p.toLowerCase() === r.toLowerCase()) return null
-  return p.toLowerCase().startsWith(`${r.toLowerCase()}/`) ? p.slice(r.length + 1) : null
+  const base = root.replace(/\\/g, '/')
+  const name = path.replace(/\\/g, '/')
+  if (!/^(?:[A-Za-z]:)?\//.test(base) || !name || name.includes('\0')) return null
+  if (base.startsWith('//') || name.startsWith('//') || /^[A-Za-z]:(?!\/)/.test(name)) return null
+  const prefix = base.replace(/\/+$/, '') + '/'
+  const absolute = /^(?:[A-Za-z]:)?\//.test(name)
+  if (absolute && !name.startsWith(prefix)) return null
+  const parts: string[] = []
+  for (const part of (absolute ? name.slice(prefix.length) : name).split('/')) {
+    if (!part || part === '.') continue
+    if (part === '..') {
+      if (!parts.length) return null
+      parts.pop()
+    } else {
+      if (part.includes(':')) return null
+      parts.push(part)
+    }
+  }
+  return parts.join('/') || null
 }
 
 /** A path without its extension (and without a trailing /index): what an import names. */
@@ -168,14 +181,17 @@ export function stemOf(path: string): string {
   return path.replace(/\.(d\.ts|tsx?|jsx?|mjs|cjs|py)$/, '').replace(/\/index$/, '')
 }
 
+/** `relPath` contra a raiz real da sessão. Em POSIX a barra invertida é parte do nome do arquivo: normalizá-la apontaria
+ * para outro arquivo, então o caminho é ignorado. Imports com `\` são ignorados em `importsOf`. */
+export function relPathIn(path: string, root: string): string | null {
+  if (root.startsWith('/') && path.includes('\\')) return null
+  return relPath(path, root)
+}
+
 /** Joins a relative import onto the importing file's folder. */
-function joinRel(from: string, spec: string): string {
-  const parts = from.split('/').slice(0, -1)
-  for (const seg of spec.split('/')) {
-    if (seg === '..') parts.pop()
-    else if (seg !== '.' && seg !== '') parts.push(seg)
-  }
-  return parts.join('/')
+function joinRel(from: string, spec: string): string | null {
+  const folder = from.slice(0, from.lastIndexOf('/') + 1)
+  return relPath(folder + spec, '/')
 }
 
 /** The project files a source file imports, as stems relative to the root: relative JS/TS imports, Python modules. */
@@ -183,15 +199,20 @@ export function importsOf(path: string, text: string): string[] {
   const out = new Set<string>()
   if (/\.(tsx?|jsx?|mjs|cjs)$/.test(path)) {
     const re = /(?:from\s*|import\s*\(?\s*|require\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g
-    for (const m of text.matchAll(re)) out.add(stemOf(joinRel(path, m[1])))
+    for (const m of text.matchAll(re)) {
+      // Regra conservadora: import com barra invertida é ignorado em qualquer sistema. Em POSIX ela é nome de arquivo e
+      // no Windows é separador; sem saber qual, o painel perde uma ligação em vez de inventar uma (não reverter).
+      const source = m[1] && !m[1].includes('\\') && joinRel(path, m[1])
+      if (source) out.add(stemOf(source))
+    }
   } else if (/\.py$/.test(path)) {
     for (const m of text.matchAll(/^\s*from\s+(\.*)([\w.]*)\s+import/gm)) {
-      const dots = m[1].length
-      const mod = m[2].replace(/\./g, '/')
-      if (dots) out.add(joinRel(path, `${'../'.repeat(dots - 1)}./${mod}`))
-      else if (mod) out.add(mod)
+      const dots = m[1]?.length ?? 0
+      const mod = (m[2] ?? '').replace(/\./g, '/')
+      const source = dots ? joinRel(path, `${'../'.repeat(dots - 1)}./${mod}`) : mod
+      if (source) out.add(source)
     }
-    for (const m of text.matchAll(/^\s*import\s+([\w.]+)/gm)) out.add(m[1].replace(/\./g, '/'))
+    for (const m of text.matchAll(/^\s*import\s+([\w.]+)/gm)) if (m[1]) out.add(m[1].replace(/\./g, '/'))
   }
   out.delete(stemOf(path))
   return [...out]
@@ -580,7 +601,7 @@ export function agentsPane(d: AgentsDraw, agents: readonly AgentRec[]) {
   )
 }
 
-/** Sample agents for `/effortless agents demo`: one of each state, so the pane can be seen without a real run. */
+/** Sample agents for `/esforco agents demo`: one of each state, so the pane can be seen without a real run. */
 export function demoAgents(nowMs: number): AgentRec[] {
   const step = (label: string, status: 'completed' | 'in_progress' | 'pending', i: number) => ({ id: `s${i}`, label, doing: label, status })
   return [
@@ -593,7 +614,7 @@ export function demoAgents(nowMs: number): AgentRec[] {
   ]
 }
 
-/** The files the sample agents touched, for `/effortless agents demo`: three parts of the code and how they import. */
+/** The files the sample agents touched, for `/esforco agents demo`: three parts of the code and how they import. */
 export function demoFiles(nowMs: number): FileTouch[] {
   const f = (path: string, edited: boolean, imports: string[]): FileTouch => ({ path, edited, by: ['main'], lastAt: nowMs, imports })
   return [
