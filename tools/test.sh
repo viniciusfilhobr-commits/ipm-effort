@@ -9,7 +9,7 @@ trap 'rm -rf "$base"' EXIT
 tmp="$base/copia"
 isca="$base/controle"
 mkdir "$tmp" "$isca"
-git ls-files -z --cached --others --exclude-standard -- hooks tests tools commands types sounds .claude-plugin README.md LICENSE SECURITY.md tsconfig.json ':!tests/privado/**' ':!.claude-plugin/types/**' | while IFS= read -r -d '' f; do
+git ls-files -z --cached --others --exclude-standard -- hooks tests tools commands types sounds .claude-plugin chat-skill README.md LICENSE SECURITY.md tsconfig.json ':!tests/privado/**' ':!.claude-plugin/types/**' | while IFS= read -r -d '' f; do
   # O cp do macOS não tem --parents: a pasta é criada antes.
   if [ -f "$f" ]; then mkdir -p "$tmp/$(dirname "$f")" && cp -- "$f" "$tmp/$f"; fi
 done
@@ -34,6 +34,10 @@ if [[ $codigo -ne 0 ]]; then
 fi
 echo 'Nenhum segredo na cópia'
 bun tools/checar-material-publico.mjs
+# O pacote da skill do chat traz só a pasta e o SKILL.md, idêntico ao arquivo da pasta.
+[ "$(unzip -Z1 chat-skill/ipm-effort.zip | sort | tr '\n' ' ')" = "ipm-effort/ ipm-effort/SKILL.md " ] || { echo 'ipm-effort.zip: lista de arquivos errada' >&2; exit 1; }
+unzip -p chat-skill/ipm-effort.zip ipm-effort/SKILL.md | cmp -s - chat-skill/ipm-effort/SKILL.md || { echo 'ipm-effort.zip difere do SKILL.md' >&2; exit 1; }
+echo 'pacote da skill do chat confere'
 # Controle positivo na própria cópia: o verificador precisa apontar uma ocorrência em tools/.
 controle=$(mktemp tools/controle.XXXXXXXX)
 printf 'Q%s:\n' 314 > "$controle"

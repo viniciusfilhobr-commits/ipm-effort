@@ -16,7 +16,7 @@ function arquivos(pasta) {
 }
 
 const PUBLICO = [
-  ...['hooks', 'tests', 'tools', 'commands', 'types', 'sounds', '.claude-plugin'].flatMap(arquivos),
+  ...['hooks', 'tests', 'tools', 'commands', 'types', 'sounds', '.claude-plugin', 'chat-skill'].flatMap(arquivos),
   'README.md', 'SECURITY.md', 'LICENSE', 'tsconfig.json',
 ]
 
@@ -70,7 +70,7 @@ function contemTermo(linha) {
 const achados = []
 for (const a of PUBLICO) {
   if (contemTermo(a)) achados.push(`${a}: nome de arquivo`)
-  if (/\.(png|wav)$/.test(a)) continue
+  if (/\.(png|wav|zip)$/.test(a)) continue
   readFileSync(raiz + a, 'utf8').split('\n').forEach((linha, i) => {
     // Caminhos de SVG ("q6 -2 12 0") não são texto.
     const texto = linha.replace(/\bd="[^"]*"/g, '')

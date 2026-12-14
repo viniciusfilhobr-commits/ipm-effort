@@ -19,6 +19,37 @@ A tabela de modelos (`hooks/modelos-dados.ts`) traz, só para comparação de cu
 Code medidos em benchmarks públicos, como o GPT-6.1 Sol. A recomendação no cartão de esforço marca cada um com "(fora do
 Claude Code)", e o mod nunca troca para eles.
 
+## No chat do Claude, sem o Claude Code
+
+O plugin só roda no Claude Code: o chat do claude.ai e a aba Chat dos apps não carregam plugins. Para o chat existe a
+skill `ipm-effort`, em `chat-skill/`. Ela abre cada resposta com uma linha como
+`Sugestão: esforço Medium · modelo Sonnet 5.5 · roteiro no padrão` e avisa quando vale trocar no seletor. Não troca
+nada sozinha: quem troca o modelo e o esforço é você. Os perfis Auto, Roteiro, Ideias e Geral valem como no plugin.
+
+1. Baixe o zip da versão mais recente:
+   https://github.com/viniciusfilhobr-commits/ipm-effort/releases/latest/download/ipm-effort.zip
+2. No claude.ai, abra Configurações → Capacidades e ligue a execução de código (as skills dependem dela).
+3. Envie o zip pela tela de skills: Customize → Skills → + → Create skill → Upload a skill. Em algumas versões o
+   caminho é Plugins → Add → Upload plugin. Depois ligue a skill `ipm-effort`.
+4. Abra uma conversa nova e teste com pedidos variados. Quando a skill é acionada, a primeira linha da resposta é a
+   sugestão; se ela não aparecer, escreva "use a skill ipm-effort".
+
+Para fixar um perfil, escreva "perfil roteiro", "perfil ideias" ou "perfil geral"; "perfil auto" volta ao padrão.
+"Sem sugestão" desliga a linha naquela conversa. O texto da skill está em `chat-skill/ipm-effort/SKILL.md`.
+
+## Atualizações
+
+Cada versão nova sai como release no GitHub, com o que mudou e o zip da skill do chat:
+https://github.com/viniciusfilhobr-commits/ipm-effort/releases. Para ser avisado, use Watch → Custom → Releases no
+repositório.
+
+- **Claude Code:** no menu `/plugin`, em Marketplaces, ligue a atualização automática do `ipm-esforco-local`. O Claude
+  Code baixa a versão nova sozinho e pede `/reload-plugins` para aplicar. Sem a atualização automática, rode
+  `/plugin marketplace update ipm-esforco-local` e depois, no menu `/plugin`, Installed → ipm-esforco → Update now.
+  Pelo terminal: `claude plugin update ipm-esforco@ipm-esforco-local`.
+- **Chat:** a skill não se atualiza sozinha. Baixe o zip da versão mais recente (link acima) e envie de novo; se a
+  versão antiga continuar na lista, remova-a.
+
 ## Perfis
 
 Escolha no guia de configuração (primeiro passo) ou em `/esforco settings`, linha Perfil:
