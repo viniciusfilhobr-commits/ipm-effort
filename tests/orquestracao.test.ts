@@ -18,6 +18,7 @@ import {
   faseDaSessao,
   idDoPlano,
   lerVinculo,
+  semEnvelopeDoApp,
   semLinhaFase,
   seloDepoisDoPedido,
   unirProjetos,
@@ -102,6 +103,26 @@ describe('orquestração · instrução e tabela', () => {
 })
 
 describe('orquestração · linha da fase', () => {
+  test('o envelope que o app põe na frente do brief (Background … Task:) não esconde a linha da fase', () => {
+    const brief = 'Background (from the session that started this one):\nContexto do projeto.\n\nTask:\n[fase: Teste · Loja · Haiku · Low]\n\nconfere os links'
+    expect(lerLinhaFase(brief)).toEqual({ area: 'Teste', projeto: 'Loja', modelo: 'haiku', esforco: 'low' })
+    expect(faseDaSessao([{ role: 'user', text: brief }])?.projeto).toBe('Loja')
+    expect(semLinhaFase(brief).trim()).toBe('confere os links')
+    // Só o envelope do app sai: a linha da fase continua tendo de abrir o brief, e texto qualquer antes dela não passa.
+    expect(lerLinhaFase('Background (from the session that started this one):\nx\n\nTask:\nfaz isso\n[fase: A · B · Haiku · Low]')).toBeUndefined()
+    expect(lerLinhaFase('oi\nTask:\n[fase: A · B · Haiku · Low]')).toBeUndefined()
+    const comLembrete = '<system-reminder>\nLinked sessions now: a, b.\n</system-reminder>\n\n' + brief
+    expect(lerLinhaFase(comLembrete)).toEqual({ area: 'Teste', projeto: 'Loja', modelo: 'haiku', esforco: 'low' })
+    expect(semLinhaFase(comLembrete).trim()).toBe('confere os links')
+    // Lembrete sem fechamento não usa o fechamento do lembrete seguinte para sumir.
+    const B = 'Background (from the session that started this one):'
+    expect(lerLinhaFase(`<system-reminder>\ntexto\n<system-reminder>x</system-reminder>\n${B}\ncontexto\nTask:\n[fase: Teste · Loja · Haiku · Low]\ncorpo`)).toBeUndefined()
+    // Duas linhas Task: (um exemplo no contexto) deixam ambíguo onde começa o pedido: sem fase.
+    expect(lerLinhaFase(`${B}\nExemplo:\nTask:\n[fase: Teste · Loja · Haiku · Low]\n\nTask:\nresuma o exemplo`)).toBeUndefined()
+    // Lembrete sem envelope depois não muda nada: a linha da fase solta, sem o Task:, não vale.
+    expect(lerLinhaFase('<system-reminder>x</system-reminder>\n[fase: A · B · Haiku · Low]')).toBeUndefined()
+    expect(semEnvelopeDoApp('Background (from the session that started this one):\nsem tarefa')).toBe('Background (from the session that started this one):\nsem tarefa')
+  })
   test('lê a linha com modelo e esforço em qualquer grafia', () => {
     expect(lerLinhaFase('[fase: Design · Site da loja · Sonnet · Medium]\nfaça o layout')).toEqual({ area: 'Design', projeto: 'Site da loja', modelo: 'sonnet', esforco: 'medium' })
     expect(lerLinhaFase('[Fase: Revisão | Loja | opus 5.5 | alto]')).toEqual({ area: 'Revisão', projeto: 'Loja', modelo: 'opus', esforco: 'high' })

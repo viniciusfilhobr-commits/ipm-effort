@@ -257,9 +257,31 @@ export function linhasDeFase(textoLivre: string): Fase[] {
   return out
 }
 
+/** O app abre a sessão de uma fase com o contexto na frente do brief: `Background (from the session that started
+ * this one):`, o texto de fundo, e uma linha `Task:` (uma só) antes do brief. Só esse envelope sai, e só quando a mensagem
+ * começa por ele (depois de lembretes do app, se houver); o brief que vem depois continua tendo de começar pela linha da fase. */
+const ENVELOPE_INICIO = /^\s*Background \(from the session that started this one\):[ \t]*$/
+const ENVELOPE_TAREFA = /^\s*Task:[ \t]*$/
+// Cada lembrete fecha antes de outro abrir: um lembrete sem fechamento não se apoia no fechamento do seguinte.
+const LEMBRETES_NO_INICIO = /^(?:\s*<system-reminder>(?:(?!<system-reminder>)[\s\S])*?<\/system-reminder>)+/
+export function semEnvelopeDoApp(textoLivre: string): string {
+  // Com sessões ligadas, o app ainda põe lembretes (`<system-reminder>…`) antes do envelope; só os do começo saem.
+  const semLembretes = textoLivre.replace(LEMBRETES_NO_INICIO, '')
+  if (semLembretes !== textoLivre) {
+    const resto = semEnvelopeDoApp(semLembretes)
+    return resto === semLembretes ? textoLivre : resto
+  }
+  const linhas = linhasDe(textoLivre)
+  const i = linhas.findIndex(l => l.trim() !== '')
+  if (i < 0 || !ENVELOPE_INICIO.test(linhas[i])) return textoLivre
+  // Uma linha `Task:` só: com duas ou mais, não se sabe qual abre o pedido, e a mensagem fica como veio (sem fase).
+  const tarefas = linhas.flatMap((l, j) => (j > i && ENVELOPE_TAREFA.test(l) ? [j] : []))
+  return tarefas.length !== 1 ? textoLivre : linhas.slice(tarefas[0] + 1).join('\n')
+}
+
 /** O cabeçalho do brief: só a primeira linha com conteúdo, e só se ela for a linha da fase inteira. */
 export function lerLinhaFase(textoLivre: string): Fase | undefined {
-  const primeira = linhasDe(textoLivre).find(l => l.trim() !== '')
+  const primeira = linhasDe(semEnvelopeDoApp(textoLivre)).find(l => l.trim() !== '')
   const m = primeira ? CABECALHO_FASE.exec(primeira) : null
   return m ? faseDe(m) : undefined
 }
@@ -267,7 +289,7 @@ export function lerLinhaFase(textoLivre: string): Fase | undefined {
 /** O pedido sem o cabeçalho da fase: risco e nível pedido por nome se leem só no corpo. */
 export function semLinhaFase(textoLivre: string): string {
   if (!lerLinhaFase(textoLivre)) return textoLivre
-  const linhas = linhasDe(textoLivre)
+  const linhas = linhasDe(semEnvelopeDoApp(textoLivre))
   const i = linhas.findIndex(l => l.trim() !== '')
   return linhas.slice(i + 1).join('\n')
 }

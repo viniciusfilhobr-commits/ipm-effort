@@ -4197,7 +4197,13 @@ export const register: Register = (on, options) => {
     if (e.agentId) await agentEnded($, e.agentId, e.reason)
     if (!e.agentId) await setTurnBusy($, false)
     if (!e.agentId) await concluirTrocaPendente($).catch(() => undefined)
-    // Orquestração por fases: a fase fica parada entre turnos; a orquestradora relê as fases dos projetos dela.
+    // Orquestração por fases: o brief com que o app abre a fase pode chegar por um canal que o mod não conta como
+    // pedido da pessoa; no fim do primeiro turno ele já está no histórico, e a fase sai da primeira mensagem.
+    if (!e.agentId && !faseAtual && !faseLida) {
+      await garantirRegras($).catch(() => undefined)
+      await lerFase($, '').catch(() => undefined)
+    }
+    // A fase fica parada entre turnos; a orquestradora relê as fases dos projetos dela.
     if (!e.agentId && faseAtual) await gravarFase($, 'parada')
     if (!e.agentId && !faseAtual) await atualizarOrquestradora($).catch(() => undefined)
     // A lower verdict for a message typed during the turn takes over now, if Auto is still on.

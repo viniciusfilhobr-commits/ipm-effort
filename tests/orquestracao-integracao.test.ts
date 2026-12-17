@@ -191,6 +191,17 @@ describe('orquestração · sessão de fase', () => {
     expect(JSON.parse(gravados.filter(g => g.path.includes('/fases/')).at(-1)!.text).estado).toBe('parada')
   })
 
+  test('brief aberto pelo app (envelope Background/Task, fora do composer): a fase entra no fim do primeiro turno', OPTIONS, async ($, on) => {
+    const brief = 'Background (from the session that started this one):\nContexto.\n\nTask:\n[fase: Teste · Loja · Haiku · Low]\n\nconfere os links'
+    const { gravados } = engine(on, { mensagens: [{ role: 'user', text: brief }, { role: 'assistant', text: 'ok' }] })
+    juiz(on, { model: 'opus', effort: 'high', why: 'x' })
+    await $.prompt.submit({ text: brief, wait: false, origin: { kind: 'peer' } } as never)
+    await fimDoTurno($)
+    const vinculo = gravados.filter(g => g.path.includes('/sessoes/')).at(-1)
+    expect(JSON.parse(vinculo!.text).fase).toEqual({ area: 'Teste', projeto: 'Loja', modelo: 'haiku', esforco: 'low' })
+    expect(JSON.parse(gravados.filter(g => g.path.includes('/fases/')).at(-1)!.text).estado).toBe('parada')
+  })
+
   test('numa fase, um projeto novo não recebe a instrução', OPTIONS, async ($, on) => {
     const { contextos } = engine(on)
     juiz(on, { model: 'opus', effort: 'high', why: 'x', projeto: true })
