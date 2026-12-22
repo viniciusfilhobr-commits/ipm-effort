@@ -30,8 +30,8 @@ export const ROTULO_PERFIL: Record<PerfilEscolha, string> = {
 export const SOBRE_PERFIL: Record<PerfilEscolha, string> = {
   auto: 'Adivinha pelo pedido e pela pasta; você troca quando quiser.',
   video: 'Edição de vídeo, com as regras do seu arquivo local.',
-  roteiro: 'Roteiro de vídeo curto, carrossel e legenda longa: Sonnet 5.5 em Medium, revisão final em High.',
-  ideias: 'Ganchos, pautas, títulos, legendas curtas e calendário: Sonnet 5.5 em Low, Haiku 5.5 no mecânico.',
+  roteiro: 'Roteiro de vídeo curto, carrossel e legenda longa: Sonnet 5.6 em Medium, revisão final em High.',
+  ideias: 'Ganchos, pautas, títulos, legendas curtas e calendário: Sonnet 5.6 em Low, Haiku 5.5 no mecânico.',
   geral: 'Sem regras da casa: o juiz decide sozinho.',
 }
 

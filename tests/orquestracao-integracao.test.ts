@@ -7,7 +7,7 @@ import { idDoPlano } from '../hooks/orquestracao'
 // [fase: …] vira a base da sessão, o estado das fases vai para arquivo e a opção do painel persiste.
 
 const OPTIONS = { options: { layout: 'minimal', judge: 'haiku' } } as never
-const SESSION_MODEL = 'claude-opus-5-5'
+const SESSION_MODEL = 'claude-opus-5-6'
 const USAGE = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
 const RODAPE = { plugin: 'ipm-esforco', surface: 'desktop', component: 'SessionMode', props: { modes: [] } } as never
 const FAIXA = {

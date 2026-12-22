@@ -4,7 +4,7 @@ import { register } from '../hooks/register'
 import type { Engine } from 'claude-code/testing'
 
 const COMANDO = { command: 'esforco', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
-const SESSION_MODEL = 'claude-opus-5-5'
+const SESSION_MODEL = 'claude-opus-5-6'
 const OPTIONS = { options: { layout: 'minimal', judge: 'haiku' } } as never
 const USAGE = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
 

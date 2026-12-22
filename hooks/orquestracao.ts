@@ -25,7 +25,7 @@ export interface LinhaPapel {
 export const TABELA_PAPEIS: readonly LinhaPapel[] = [
   { papel: 'Leitura e mecânico', modelo: 'haiku', esforco: 'low' },
   { papel: 'Execução', modelo: 'sonnet', esforco: 'medium' },
-  { papel: 'Revisão, em sessão limpa', modelo: 'sonnet', esforco: 'high' },
+  { papel: 'Revisão, em sessão limpa', modelo: 'opus', esforco: 'medium' },
   { papel: 'Decisão difícil e construção de sistema', modelo: 'opus', esforco: 'high' },
 ]
 
@@ -220,7 +220,7 @@ const CABECALHO_FASE = new RegExp(`^[ \\t]*${CORPO_FASE}[ \\t]*$`, 'i')
 const LINHA_PLANO = new RegExp(CORPO_FASE, 'gi')
 const TAMANHO_CAMPO = 80
 
-/** Só os modelos suportados, com ou sem versão: `Opus`, `Opus 5.5`, `claude-opus-5-5`. */
+/** Só os modelos suportados, com ou sem versão: `Opus`, `Opus 5.6`, `claude-opus-5-6`. */
 const MODELO_ESTRITO = /^(?:claude[ -])?(haiku|sonnet|opus|fable)(?:[ -]\d+(?:[.,-]\d+)?)?$/
 function modeloDe(v: string): Modelo | undefined {
   const m = MODELO_ESTRITO.exec(normalizar(v).trim())

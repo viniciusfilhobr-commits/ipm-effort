@@ -71,7 +71,7 @@ export function armadilhaDe(modeloId: string, tarefaId: string): string | undefi
   return ARMADILHAS.find(a => a.modelos.includes(modeloId) && (!a.tarefas.length || a.tarefas.includes(tarefaId)))?.motivo
 }
 
-/** O aviso de fatos vale quando a tarefa lida com nomes, datas e números e o modelo é um Opus abaixo do max. */
+/** O aviso de fatos vale quando a tarefa lida com nomes, datas e números e o modelo é dos que mais inventam. */
 export function pedeRevisaoDeFatos(modeloId: string, tarefaId: string): boolean {
   return FATOS.modelos.includes(modeloId) && FATOS.tarefas.includes(tarefaId)
 }

@@ -52,7 +52,7 @@ for (const [inicial, tamanho, hash, modo] of termos) {
 
 function contemTermo(linha) {
   // A referência completa ao modelo de benchmark é pública.
-  const texto = linha.replace(/\bGPT[-]6\.1 Sol\b/g, '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const texto = linha.replace(/\bGPT[-]6\.2 Sol\b/g, '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   for (let i = 0; i < texto.length; i++) {
     const candidatos = porInicial.get(texto[i])
     if (!candidatos) continue

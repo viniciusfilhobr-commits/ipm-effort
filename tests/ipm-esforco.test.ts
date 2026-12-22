@@ -51,7 +51,7 @@ function judgeSays(on: On, text: string) {
 }
 
 /** What sits beneath the plugins in a session: the prompt goes through, the status line takes text. */
-function engine(on: On, env: Record<string, string> = {}, sessionModel = 'claude-opus-5-5', said: { role: string; text: string }[] = [], store: Record<string, unknown> = {}) {
+function engine(on: On, env: Record<string, string> = {}, sessionModel = 'claude-opus-5-6', said: { role: string; text: string }[] = [], store: Record<string, unknown> = {}) {
   mock.store(on, store)
   mock.env(on, { IPM_EFFORT_MODEL_UI: '1', ...env })
   on('prompt.submit', (_$, e) => ({ text: e.text }))
@@ -83,7 +83,7 @@ function recordSteps(on: On) {
 
 /** One main-loop request, the engine sending `effort` as its own setting (high unless /effort set another). */
 async function step($: Engine, effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max' = 'high') {
-  const stream = $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-5', effort, messageCount: 1 })
+  const stream = $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-6', effort, messageCount: 1 })
   for await (const _ of stream) {
     // drain
   }
@@ -142,7 +142,7 @@ describe('auto', () => {
     await $.prompt.submit({ text: 'vad heter mappen?', wait: false, origin: { kind: 'composer' } })
     await step($)
 
-    expect(sent[0]).toEqual({ model: 'claude-opus-5-5', effort: 'low' })
+    expect(sent[0]).toEqual({ model: 'claude-opus-5-6', effort: 'low' })
   })
 
   test('Auto switched off: the app effort goes out, not the pick the judge made while Auto was on', async ($, on) => {
@@ -186,7 +186,7 @@ describe('auto', () => {
     verdict = '{"model":"opus","effort":"high","why":"big refactor"}'
     await $.prompt.submit({ text: 'refactor the whole auth layer', wait: false, origin: { kind: 'composer' } })
     await step($)
-    expect(sent[1]).toEqual({ model: 'claude-opus-5-5', effort: 'high' })
+    expect(sent[1]).toEqual({ model: 'claude-opus-5-6', effort: 'high' })
   })
 
   test('a typed skill is judged like a prompt (told what it is); the app\'s own commands are not', { options: { modelAuto: 'on' } } as never, async ($, on) => {
@@ -209,14 +209,14 @@ describe('auto', () => {
   })
 
   test('the judge never moves a prompt to a dearer model than the chat model, nor to Fable', async ($, on) => {
-    engine(on, {}, 'claude-sonnet-5-5')
+    engine(on, {}, 'claude-sonnet-5-6')
     judgeSays(on, '{"model":"opus","effort":"high","why":"hard"}')
     const sent = recordSteps(on)
     await $.prompt.submit({ text: 'debug this race condition', wait: false, origin: { kind: 'composer' } })
-    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-sonnet-5-5', effort: 'high', messageCount: 1 })) {
+    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-sonnet-5-6', effort: 'high', messageCount: 1 })) {
       // drain
     }
-    expect(sent[0].model).toBe('claude-sonnet-5-5')
+    expect(sent[0].model).toBe('claude-sonnet-5-6')
   })
 
   test('a reply that is not a verdict leaves the session as it is', async ($, on) => {
@@ -227,7 +227,7 @@ describe('auto', () => {
     await $.prompt.submit({ text: 'fixa buggen', wait: false, origin: { kind: 'composer' } })
     await step($)
 
-    expect(sent[0]).toEqual({ model: 'claude-opus-5-5', effort: 'high' })
+    expect(sent[0]).toEqual({ model: 'claude-opus-5-6', effort: 'high' })
   })
 
 
@@ -248,7 +248,7 @@ describe('manual effort', () => {
     judgeSays(on, '{"model":"opus","effort":"high","why":"hard"}')
     const sent = recordSteps(on)
     const drain = async (index: number, effort: 'low' | 'medium' | 'high') => {
-      for await (const _ of $.turn.step({ turnId: 't1', index, model: 'claude-opus-5-5', effort, messageCount: 1 })) {
+      for await (const _ of $.turn.step({ turnId: 't1', index, model: 'claude-opus-5-6', effort, messageCount: 1 })) {
         // drain
       }
     }
@@ -280,19 +280,19 @@ describe('model in use', () => {
     const switchTo = (from: string, to: string) =>
       $.classic.PostModelSwitch({ from_model: from, to_model: to, requested_model: null, source: 'picker', context_tokens: 0 } as never)
 
-    await switchTo('claude-opus-5-5', 'claude-haiku-5-5')
+    await switchTo('claude-opus-5-6', 'claude-haiku-5-5')
     await $.prompt.submit({ text: 'ok', wait: false, origin: { kind: 'composer' } })
     const ui = await $.ui.mount({ plugin: 'ipm-esforco', surface: 'terminal', ...BAND })
     await ui.redraw()
     expect((await ui.find({ key: 'm-haiku' }))?.text).toContain('Haiku')
 
     // The person picks Opus in the app.
-    await switchTo('claude-haiku-5-5', 'claude-opus-5-5')
+    await switchTo('claude-haiku-5-5', 'claude-opus-5-6')
     await ui.redraw()
     expect((await ui.find({ key: 'm-opus' }))?.text).toContain('Opus')
 
     await step($, 'medium')
-    expect(sent[0]).toEqual({ model: 'claude-opus-5-5', effort: 'low' })
+    expect(sent[0]).toEqual({ model: 'claude-opus-5-6', effort: 'low' })
     await ui.unmount()
   })
 })
@@ -401,7 +401,7 @@ describe('footer text', () => {
         answer: '',
         toolUses: [],
         stopReason: 'end_turn',
-        usage: { ...USAGE, output_tokens: outputTokens, model: 'claude-opus-5-5' },
+        usage: { ...USAGE, output_tokens: outputTokens, model: 'claude-opus-5-6' },
       } as never
     })
   const asked = async ($: Engine) => String((await $.command.run({ command: 'esforco', args: 'stats' })).text)
@@ -484,7 +484,7 @@ describe('footer text', () => {
     on('classic.PostModelSwitch', () => ({}) as never)
     const footer = await $.ui.mount(FOOTER)
     await $.classic.PostModelSwitch({
-      from_model: 'claude-opus-5-5',
+      from_model: 'claude-opus-5-6',
       to_model: 'claude-haiku-5-5',
       requested_model: 'haiku',
       source: 'picker',
@@ -563,7 +563,7 @@ describe('footer text', () => {
         answer: '',
         toolUses: [],
         stopReason: 'end_turn',
-        usage: { input_tokens: 100, output_tokens: 600, cache_read_input_tokens: 10000, cache_creation_input_tokens: 800, model: 'claude-opus-5-5' },
+        usage: { input_tokens: 100, output_tokens: 600, cache_read_input_tokens: 10000, cache_creation_input_tokens: 800, model: 'claude-opus-5-6' },
       } as never
     })
     expect(await asked($)).toContain('Ainda não há medições')
@@ -573,9 +573,9 @@ describe('footer text', () => {
 
     // 100 in + 800 written x1.25 + 10000 read x0.1 + 600 out x5 = 100 + 1000 + 1000 + 3000 = 5100.
     const text = await asked($)
-    expect(text).toContain('Pedidos: 1, requisições: 1. Custo aproximado de 5.1k')
-    expect(text).toContain('leitura de cache 20 %, gravação de cache 20 %, saída 59 %')
-    expect(text).toContain('Low 1, média de 5.1k')
+    expect(text).toContain('Pedidos: 1, requisições: 1. Custo aproximado de 4.6k')
+    expect(text).toContain('leitura de cache 11 %, gravação de cache 22 %, saída 65 %')
+    expect(text).toContain('Low 1, média de 4.6k')
     expect(text).toContain('Juiz: Haiku 1')
     expect(text).not.toContain('saved about')
   })
@@ -620,9 +620,14 @@ describe('footer text', () => {
 })
 
 describe('helpers', () => {
-  test('cacheSafe: effort may change on Opus 5.5 and Sonnet 5.5 only', () => {
+  test('cacheSafe: effort may change on Opus and Sonnet 5.5 and 5.6 only', () => {
     expect(cacheSafe('claude-opus-5-5')).toBe(true)
     expect(cacheSafe('claude-sonnet-5-5[1m]')).toBe(true)
+    expect(cacheSafe('claude-opus-5-6')).toBe(true)
+    expect(cacheSafe('claude-opus-5-6[1m]')).toBe(true)
+    expect(cacheSafe('claude-sonnet-5-6')).toBe(true)
+    expect(cacheSafe('claude-opus-5-7')).toBe(false)
+    expect(cacheSafe('claude-opus-5-60')).toBe(false)
     expect(cacheSafe('claude-fable-5-1')).toBe(false)
     expect(cacheSafe('claude-opus-4-8')).toBe(false)
     expect(cacheSafe('claude-opus-5')).toBe(false)
@@ -896,7 +901,7 @@ describe('cache guard', () => {
     await footer.unmount()
   })
 
-  test('a pick made on Opus 5.5 is not applied to a Fable request', async ($, on) => {
+  test('a pick made on Opus 5.6 is not applied to a Fable request', async ($, on) => {
     engine(on)
     judgeSays(on, '{"model":"opus","effort":"low","why":"x"}')
     const sent: unknown[] = []
@@ -905,7 +910,7 @@ describe('cache guard', () => {
       return { turnId: e.turnId, index: 0, answer: '', toolUses: [], stopReason: 'end_turn', usage: null }
     })
     await $.prompt.submit({ text: 'hej', wait: false, origin: { kind: 'composer' } })
-    for (const model of ['claude-opus-5-5', 'claude-fable-5-1']) {
+    for (const model of ['claude-opus-5-6', 'claude-fable-5-1']) {
       const stream = $.turn.step({ turnId: 't1', index: 0, model, effort: 'xhigh', messageCount: 1 })
       for await (const _ of stream) {
         // drain
@@ -988,7 +993,7 @@ describe('band', () => {
       await step($, 'xhigh')
 
       expect(asked.length).toBe(0)
-      expect(sent[0]).toEqual({ model: 'claude-opus-5-5', effort: 'xhigh' })
+      expect(sent[0]).toEqual({ model: 'claude-opus-5-6', effort: 'xhigh' })
 
       await ui.press({ key: 'auto' })
       expect((await ui.find({ key: 'auto' }))?.text).toContain('Auto ligado')
@@ -1012,8 +1017,8 @@ describe('review fixes', () => {
 
     // The person picks another model; the engine's own effort for it is different.
     await $.classic.PostModelSwitch({
-      from_model: 'claude-opus-5-5',
-      to_model: 'claude-sonnet-5-5',
+      from_model: 'claude-opus-5-6',
+      to_model: 'claude-sonnet-5-6',
       requested_model: 'sonnet',
       source: 'picker',
       context_tokens: 0,
@@ -1115,7 +1120,7 @@ describe('context for the judge', () => {
     mock.clock(on)
     on('prompt.submit', (_$, e) => ({ text: e.text }))
     on('ui.status', () => ({ value: undefined }))
-    on('session.model', () => ({ value: 'claude-opus-5-5' }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
     on('session.messages', () => ({
       value: [
         { role: 'user', text: 'make me a new section' },
@@ -1136,7 +1141,7 @@ describe('context for the judge', () => {
 
 describe('model-aware effort', () => {
   test('the judge is told which model runs and that effort is relative to it', async ($, on) => {
-    engine(on, {}, 'claude-sonnet-5-5')
+    engine(on, {}, 'claude-sonnet-5-6')
     mock.clock(on)
     const seen: { system?: string; prompt: string }[] = []
     on('model.complete', (_$, e) => {
@@ -1145,7 +1150,7 @@ describe('model-aware effort', () => {
     })
     await $.prompt.submit({ text: 'refactor the parser', wait: false, origin: { kind: 'composer' } })
     expect(seen[0].prompt).toContain('Atual: sonnet')
-    expect(seen[0].system).toContain('Opus at medium does about what Sonnet does at high')
+    expect(seen[0].system).toContain('Opus at low already does better than Sonnet at xhigh')
   })
 
 })
@@ -1379,7 +1384,7 @@ describe('short answers to a question', () => {
 
   test('"yes" to "should I archive it?" is judged, not kept', async ($, on) => {
     const said: { role: string; text: string }[] = []
-    engine(on, {}, 'claude-sonnet-5-5', said)
+    engine(on, {}, 'claude-sonnet-5-6', said)
     mock.clock(on)
     const asked = judgeSays(on, '{"model":"sonnet","effort":"high","why":"x"}')
     await $.prompt.submit({ text: 'refactor the sync engine end to end', wait: false, origin: { kind: 'composer' } })
@@ -1396,7 +1401,7 @@ describe('images', () => {
   })
 
   test('"fix this" with a screenshot is judged, not kept as a follow-up', async ($, on) => {
-    engine(on, {}, 'claude-sonnet-5-5')
+    engine(on, {}, 'claude-sonnet-5-6')
     mock.clock(on)
     const asked = judgeSays(on, '{"model":"sonnet","effort":"medium","why":"x"}')
     await $.prompt.submit({ text: 'refactor the sync engine end to end', wait: false, origin: { kind: 'composer' } })
@@ -1440,7 +1445,7 @@ describe('compaction by Haiku', () => {
   })
 
   test('Haiku 5.5 writes the summary, with the note typed after /compact; Claude Code does not compact', async ($, on) => {
-    engine(on, {}, 'claude-opus-5-5', said as never)
+    engine(on, {}, 'claude-opus-5-6', said as never)
     const ran = core(on)
     const asked: { model: string; prompt: string }[] = []
     on('model.complete', (_$, e) => {
@@ -1578,7 +1583,7 @@ describe('handoff', () => {
     mock.env(on, { IPM_EFFORT_MODEL_UI: '1' })
     on('ui.status', () => ({ value: undefined }))
     on('session.messages', () => ({ value: said }) as never)
-    on('session.model', () => ({ value: 'claude-opus-5-5' }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
     on('command.list', () => ({ value: [{ name: 'model' }, { name: 'effort' }] as never }))
     on('session.start', (_$, e) => ({ cwd: e.cwd }) as never)
     on('command.register', () => ({ value: undefined }) as never)
@@ -1792,7 +1797,7 @@ describe('handoff', () => {
     mock.env(on, { IPM_EFFORT_MODEL_UI: '1' })
     on('ui.status', () => ({ value: undefined }))
     on('session.messages', () => ({ value: [] }) as never)
-    on('session.model', () => ({ value: 'claude-opus-5-5' }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
     on('command.list', () => ({ value: [{ name: 'model' }, { name: 'effort' }] as never }))
     on('session.start', (_$, e) => ({ cwd: e.cwd }) as never)
     on('command.register', () => ({ value: undefined }) as never)
@@ -1830,7 +1835,7 @@ describe('handoff', () => {
     mock.env(on, { IPM_EFFORT_MODEL_UI: '1' })
     on('ui.status', () => ({ value: undefined }))
     on('session.messages', () => ({ value: [] }) as never)
-    on('session.model', () => ({ value: 'claude-opus-5-5' }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
     on('command.list', () => ({ value: [{ name: 'model' }, { name: 'effort' }] as never }))
     on('session.start', (_$, e) => ({ cwd: e.cwd }) as never)
     on('command.register', () => ({ value: undefined }) as never)
@@ -1864,7 +1869,7 @@ describe('handoff', () => {
     mock.env(on, { IPM_EFFORT_MODEL_UI: '1' })
     on('ui.status', () => ({ value: undefined }))
     on('session.messages', () => ({ value: [] }) as never)
-    on('session.model', () => ({ value: 'claude-opus-5-5' }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
     on('command.list', () => ({ value: [{ name: 'model' }, { name: 'effort' }] as never }))
     on('session.start', (_$, e) => ({ cwd: e.cwd }) as never)
     on('command.register', () => ({ value: undefined }) as never)
@@ -2556,27 +2561,27 @@ describe('dashboard', () => {
     const cacheLine = async () => String((await $.command.run({ command: 'esforco', args: 'debug' })).text).split(' | ').find(l => l.startsWith('cache:')) ?? ''
     // A hard prompt on the chat's own model warms the Opus cache.
     await ask('{"model":"opus","effort":"high","why":"big refactor"}', 'refactor the whole auth layer')
-    expect(sent.at(-1)).toBe('claude-opus-5-5')
+    expect(sent.at(-1)).toBe('claude-opus-5-6')
     // Sonnet has never answered: its cache is cold, and writing 100k tokens there costs more than reading them on Opus.
     await ask('{"model":"sonnet","effort":"low","why":"small fix"}', 'rename this variable to userId')
-    expect(sent.at(-1)).toBe('claude-opus-5-5')
+    expect(sent.at(-1)).toBe('claude-opus-5-6')
     // A cold Haiku loses to a warm Opus read as well, whatever the size of the chat.
     await mocked.advance(30 * 60_000)
     await ask('{"model":"haiku","effort":"low","why":"lookup"}', 'what is the folder called')
-    expect(sent.at(-1)).toBe('claude-opus-5-5')
+    expect(sent.at(-1)).toBe('claude-opus-5-6')
     // An hour and more on, the Opus cache is cold too: staying would write it all again, so Sonnet is worth it now.
     await mocked.advance(61 * 60_000)
     await ask('{"model":"sonnet","effort":"low","why":"small fix"}', 'add a log line here')
-    expect(sent.at(-1)).toBe('claude-sonnet-5-5')
+    expect(sent.at(-1)).toBe('claude-sonnet-5-6')
     // Opus warm again, Sonnet warm from the last reply: the switch reads a warm cache and goes ahead.
     await ask('{"model":"opus","effort":"high","why":"hard"}', 'debug the race in the queue')
-    expect(sent.at(-1)).toBe('claude-opus-5-5')
+    expect(sent.at(-1)).toBe('claude-opus-5-6')
     await ask('{"model":"sonnet","effort":"low","why":"small fix"}', 'fix the typo in the log line')
-    expect(sent.at(-1)).toBe('claude-sonnet-5-5')
+    expect(sent.at(-1)).toBe('claude-sonnet-5-6')
     // Twenty minutes on, a routed reply from the warm Sonnet must not restart the chat's countdown: Opus is still 40 min out.
     await mocked.advance(20 * 60_000)
     await ask('{"model":"sonnet","effort":"low","why":"small fix"}', 'fix another typo in the log line')
-    expect(sent.at(-1)).toBe('claude-sonnet-5-5')
+    expect(sent.at(-1)).toBe('claude-sonnet-5-6')
     expect(await cacheLine()).toContain('40 min restantes')
   })
 
@@ -2615,10 +2620,10 @@ describe('dashboard', () => {
     expect(sent.at(-1)).toBe('claude-haiku-5-5')
     // The person says it was wrong: the retry runs on Opus, and so do the next ones, though the judge still says Haiku.
     await ask(HAIKU, "no that's wrong, it is the src folder")
-    expect(sent.at(-1)).toBe('claude-opus-5-5')
+    expect(sent.at(-1)).toBe('claude-opus-5-6')
     for (let i = 1; i < REDO_STAY_PROMPTS; i++) {
       await ask(HAIKU, `which file holds the config number ${i}`)
-      expect(sent.at(-1)).toBe('claude-opus-5-5')
+      expect(sent.at(-1)).toBe('claude-opus-5-6')
     }
     await ask(HAIKU, 'what is the folder for the tests')
     expect(sent.at(-1)).toBe('claude-haiku-5-5')
@@ -2773,9 +2778,9 @@ describe('dashboard', () => {
     await $.command.run({ command: 'esforco', args: 'auto' })
     await step($, 'xhigh')
     expect(sent.at(-1)!.effort).toBe('xhigh')
-    expect(await debug()).toContain('última requisição: aplicativo pediu claude-opus-5-5 em xhigh, enviou claude-opus-5-5 em xhigh (sem alteração)')
+    expect(await debug()).toContain('última requisição: aplicativo pediu claude-opus-5-6 em xhigh, enviou claude-opus-5-6 em xhigh (sem alteração)')
     // The model that ran is also on a line of its own.
-    expect((await debug()).split(String.fromCharCode(10)).at(-1)).toBe('modelo usado: claude-opus-5-5 em xhigh')
+    expect((await debug()).split(String.fromCharCode(10)).at(-1)).toBe('modelo usado: claude-opus-5-6 em xhigh')
   })
 
   test('a thank-you after a cheaper answer is not a redo', { options: { modelAuto: 'on' } } as never, async ($, on) => {
@@ -2829,7 +2834,7 @@ describe('dashboard', () => {
     expect(dashboardLines({ ...base, last: { cost: 42_000, ms: 38_200 } }).detail).toBe('Haiku: ajuste simples · última resposta ≈42.0k tokens · 38s')
     expect(dashboardLines({ ...base, auto: false }).head).toBe(`✦ Desligado · cache ${cacheLabel(42)} · 18% do contexto`)
     expect(dashboardLines({ ...base, cacheNow: null, contextPercent: null }).head).toBe('✦ Medium')
-    expect(weighted({ input_tokens: 10, output_tokens: 2, cache_read_input_tokens: 1000, cache_creation_input_tokens: 4 })).toBe(10 + 10 + 100 + 5)
+    expect(weighted({ input_tokens: 10, output_tokens: 2, cache_read_input_tokens: 1000, cache_creation_input_tokens: 4 })).toBe(10 + 10 + 50 + 5)
   })
 
   test('the effort word and the figures after it are drawn apart, so the figures can be cut and the word stays whole', () => {
@@ -3123,7 +3128,7 @@ describe('a message typed while a turn runs', () => {
   }
   /** One request of turn `turnId` at request `index`. */
   async function stepOf($: Engine, turnId: string, index: number) {
-    for await (const _ of $.turn.step({ turnId, index, model: 'claude-opus-5-5', effort: 'high', messageCount: 1 })) {
+    for await (const _ of $.turn.step({ turnId, index, model: 'claude-opus-5-6', effort: 'high', messageCount: 1 })) {
       // drain
     }
   }
@@ -3654,14 +3659,14 @@ describe('agent panel', () => {
 
   test('with Helpers on, the judge picks a subagent\'s effort at its spawn and every request of it runs at that', { options: { helpers: 'on' } } as never, async ($, on) => {
     const asked = judgeSays(on, '{"model":"opus","effort":"low","why":"quick search"}')
-    on('agent.spawn', () => ({ agentId: 'h1', model: 'claude-opus-5-5' }) as never)
+    on('agent.spawn', () => ({ agentId: 'h1', model: 'claude-opus-5-6' }) as never)
     on('turn.complete', () => ({ text: '' }))
     const sent = recordSteps(on)
     await start($, on)
     await $.agent.spawn({ prompt: 'list the files under hooks', description: 'find files', subagentType: 'Explore' } as never)
     expect(asked.some(p => p.includes('Explore subagent'))).toBe(true)
     for (const index of [0, 1]) {
-      for await (const _ of $.turn.step({ turnId: 't1', index, model: 'claude-opus-5-5', effort: 'high', messageCount: 1, agentId: 'h1' } as never)) {
+      for await (const _ of $.turn.step({ turnId: 't1', index, model: 'claude-opus-5-6', effort: 'high', messageCount: 1, agentId: 'h1' } as never)) {
         // drain
       }
     }
@@ -3683,12 +3688,12 @@ describe('agent panel', () => {
     let early: Promise<void> | null = null
     on('agent.spawn', async () => {
       early = (async () => {
-        for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-5', effort: 'high', messageCount: 1, agentId: 'h2' } as never)) {
+        for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-6', effort: 'high', messageCount: 1, agentId: 'h2' } as never)) {
           // drain
         }
       })()
       await early
-      return { agentId: 'h2', model: 'claude-opus-5-5' } as never
+      return { agentId: 'h2', model: 'claude-opus-5-6' } as never
     })
     await start($, on)
     await $.agent.spawn({ prompt: 'list the files under hooks', description: 'find files', subagentType: 'Explore' } as never)
@@ -3704,12 +3709,12 @@ describe('agent panel', () => {
       return { result: { questions, answers: { [questions[0].question]: 'Não usar' } }, isError: false } as never
     })
     on('agent.list', () => ({ value: [{ id: 'h3', description: 'find files', type: 'Explore', status: 'running' }] }) as never)
-    on('agent.spawn', () => ({ agentId: 'h3', model: 'claude-opus-5-5' }) as never)
+    on('agent.spawn', () => ({ agentId: 'h3', model: 'claude-opus-5-6' }) as never)
     await start($, on)
     const r = await $.agent.spawn({ prompt: 'list the files under hooks', description: 'find files', subagentType: 'Explore', model: 'fable' } as never)
     expect(r).toMatchObject({ deny: expect.stringContaining('não autorizou') })
     // A loop of the same parent, type and description: without a pending pick it runs at the chat's effort.
-    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-5', effort: 'high', messageCount: 1, agentId: 'h3' } as never)) {
+    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-6', effort: 'high', messageCount: 1, agentId: 'h3' } as never)) {
       // drain
     }
     expect(sent.map(s => s.effort)).toEqual(['high'])
@@ -3723,11 +3728,11 @@ describe('agent panel', () => {
 
   test('with Helpers off, a subagent runs at the chat\'s effort and the judge is not asked', async ($, on) => {
     const asked = judgeSays(on, '{"model":"opus","effort":"low","why":"quick search"}')
-    on('agent.spawn', () => ({ agentId: 'h3', model: 'claude-opus-5-5' }) as never)
+    on('agent.spawn', () => ({ agentId: 'h3', model: 'claude-opus-5-6' }) as never)
     const sent = recordSteps(on)
     await start($, on)
     await $.agent.spawn({ prompt: 'list the files', description: 'tarefa qualquer', subagentType: 'tipo-sem-regra' } as never)
-    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-5', effort: 'high', messageCount: 1, agentId: 'h3' } as never)) {
+    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-6', effort: 'high', messageCount: 1, agentId: 'h3' } as never)) {
       // drain
     }
     expect(asked.some(p => p.includes('subagent'))).toBe(false)
@@ -3742,10 +3747,10 @@ describe('agent panel', () => {
       asked.push(e.prompt)
       return { value: { isAnswered: true as const, text: verdict, usage: USAGE } }
     })
-    on('agent.spawn', () => ({ agentId: 'h4', model: 'claude-opus-5-5' }) as never)
+    on('agent.spawn', () => ({ agentId: 'h4', model: 'claude-opus-5-6' }) as never)
     const sent = recordSteps(on)
     const sub = async () => {
-      for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-5', effort: 'medium', messageCount: 1, agentId: 'h4' } as never)) {
+      for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-6', effort: 'medium', messageCount: 1, agentId: 'h4' } as never)) {
         // drain
       }
     }
@@ -4082,10 +4087,10 @@ describe('compatibilidade dos perfis', () => {
     mock.clock(on)
     const files = recordWrites(on)
     judgeSays(on, '{"model":"opus","effort":"low","why":"motivo-reservado"}')
-    on('agent.spawn', () => ({ agentId: 'id-reservado', model: 'claude-opus-5-5' }) as never)
+    on('agent.spawn', () => ({ agentId: 'id-reservado', model: 'claude-opus-5-6' }) as never)
     recordSteps(on)
     await $.agent.spawn({ prompt: 'pesquisa-reservada', description: 'tarefa-reservada', subagentType: 'Explore' } as never)
-    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-5', effort: 'high', messageCount: 1, agentId: 'id-reservado' } as never)) {
+    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-6', effort: 'high', messageCount: 1, agentId: 'id-reservado' } as never)) {
       // Consome o turno do ajudante.
     }
     await settle()
@@ -4100,7 +4105,7 @@ describe('compatibilidade dos perfis', () => {
     mock.store(on, {})
     mock.clock(on)
     on('prompt.submit', (_$, e) => ({ text: e.text }))
-    on('session.model', () => ({ value: 'claude-opus-5-5' }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
     on('session.messages', () => ({ value: [] }) as never)
     const files = recordWrites(on)
     const ui = await $.ui.mount({ plugin: 'ipm-esforco', surface: 'terminal', ...BAND })

@@ -70,7 +70,7 @@ describe('orquestração · projeto ou pedido rápido', () => {
 
 describe('orquestração · instrução e tabela', () => {
   test('a tabela pública é a genérica da especificação', () => {
-    expect(TABELA_PAPEIS.map(p => `${p.modelo}/${p.esforco}`)).toEqual(['haiku/low', 'sonnet/medium', 'sonnet/high', 'opus/high'])
+    expect(TABELA_PAPEIS.map(p => `${p.modelo}/${p.esforco}`)).toEqual(['haiku/low', 'sonnet/medium', 'opus/medium', 'opus/high'])
   })
   test('a instrução pede plano, títulos, tabela, ok e a linha da fase', () => {
     const t = instrucaoOrquestracao()
@@ -234,7 +234,7 @@ describe('orquestração · plano, fase e contagem', () => {
     expect(lerLinhaFase('[fase: A · B · Opusculo · High]')).toBeUndefined()
     expect(lerLinhaFase('[fase: A · B · Sonnet e Opus · High]')).toBeUndefined()
     expect(lerLinhaFase('[fase: A · B · Opus 5.5 · High]')?.modelo).toBe('opus')
-    expect(lerLinhaFase('\n  [fase: A · B · claude-opus-5-5 · Extra high]  \ncorpo')).toEqual({ area: 'A', projeto: 'B', modelo: 'opus', esforco: 'xhigh' })
+    expect(lerLinhaFase('\n  [fase: A · B · claude-opus-5-6 · Extra high]  \ncorpo')).toEqual({ area: 'A', projeto: 'B', modelo: 'opus', esforco: 'xhigh' })
     expect(projetosCitados([{ role: 'user', text: '[fase: A · Blog · Opus · High]' }])).toEqual([])
   })
 

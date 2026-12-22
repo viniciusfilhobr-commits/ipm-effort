@@ -16,14 +16,14 @@ o mais inteligente pelo menor custo. As regras do perfil em uso ajustam só os c
 subagentes por papel, guardas, uma barra de status e o comando `/esforco`.
 
 A tabela de modelos (`hooks/modelos-dados.ts`) traz, só para comparação de custo-benefício, modelos de fora do Claude
-Code medidos em benchmarks públicos, como o GPT-6.1 Sol. A recomendação no cartão de esforço marca cada um com "(fora do
+Code medidos em benchmarks públicos, como o GPT-6.2 Sol. A recomendação no cartão de esforço marca cada um com "(fora do
 Claude Code)", e o mod nunca troca para eles.
 
 ## No chat do Claude, sem o Claude Code
 
 O plugin só roda no Claude Code: o chat do claude.ai e a aba Chat dos apps não carregam plugins. Para o chat existe a
 skill `ipm-effort`, em `chat-skill/`. Ela abre cada resposta com uma linha como
-`Sugestão: esforço Medium · modelo Sonnet 5.5 · roteiro no padrão` e avisa quando vale trocar no seletor. Não troca
+`Sugestão: esforço Medium · modelo Sonnet 5.6 · roteiro no padrão` e avisa quando vale trocar no seletor. Não troca
 nada sozinha: quem troca o modelo e o esforço é você. Os perfis Auto, Roteiro, Ideias e Geral valem como no plugin.
 
 1. Baixe o zip da versão mais recente:
@@ -55,8 +55,8 @@ repositório.
 Escolha no guia de configuração (primeiro passo) ou em `/esforco settings`, linha Perfil:
 
 - **Auto** (recomendado): adivinha pelo pedido e pela pasta. A barra mostra o perfil com "auto" ao lado; um clique troca.
-- **Roteiro**: roteiro de vídeo curto, carrossel e legenda longa. Sonnet 5.5 em Medium; revisão final em High; brainstorm em Low.
-- **Ideias**: ganchos, pautas, títulos, legendas curtas e calendário. Sonnet 5.5 em Low; Haiku 5.5 no mecânico.
+- **Roteiro**: roteiro de vídeo curto, carrossel e legenda longa. Sonnet 5.6 em Medium; revisão final em High; brainstorm em Low.
+- **Ideias**: ganchos, pautas, títulos, legendas curtas e calendário. Sonnet 5.6 em Low; Haiku 5.5 no mecânico.
 - **Geral**: sem regras da casa; o juiz decide sozinho.
 
 Um perfil local, fora do repositório, aparece só na máquina que tem o arquivo `~/.claude/ipm-esforco/perfil-video.json`
@@ -78,7 +78,7 @@ pendente. Pergunta que só pede informação ("como criar um site?") nunca receb
 | --- | --- | --- |
 | Leitura e mecânico | Haiku | Low |
 | Execução | Sonnet | Medium |
-| Revisão, em sessão limpa | Sonnet | High |
+| Revisão, em sessão limpa | Opus | Medium |
 | Decisão difícil e construção de sistema | Opus | High |
 
 Fable nunca entra sem o seu ok. O arquivo local pode trazer um campo opcional `orquestracao` com `papeis` (a sua

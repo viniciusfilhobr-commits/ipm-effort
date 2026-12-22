@@ -23,18 +23,21 @@ import { arteBarra, BARRA_IPM, type BarraIpm, BARRAS, BRILHO_BARRA, chaveBarra, 
 // The ladders the two sliders walk, cheapest first.
 export const MODELS: { key: ModelKey; label: string; long: string; id: string }[] = [
   { key: 'haiku', label: 'Haiku', long: 'Haiku 5.5', id: 'claude-haiku-5-5' },
-  { key: 'sonnet', label: 'Sonnet', long: 'Sonnet 5.5', id: 'claude-sonnet-5-5' },
-  { key: 'opus', label: 'Opus', long: 'Opus 5.5', id: 'claude-opus-5-5' },
-  { key: 'fable', label: 'Fable', long: 'Fable 5.1', id: 'claude-fable-5-1' },
+  { key: 'sonnet', label: 'Sonnet', long: 'Sonnet 5.6', id: 'claude-sonnet-5-6' },
+  { key: 'opus', label: 'Opus', long: 'Opus 5.6', id: 'claude-opus-5-6' },
+  { key: 'fable', label: 'Fable', long: 'Fable 5.2', id: 'claude-fable-5-2' },
 ]
 export const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
-// What one token costs relative to an uncached input token, the same ratios on every Claude model. Measured over
-// 80k requests of real Claude Code use, cache reads are about 76% of a session's cost, cache writes 16% and output 8%: effort
-// mostly changes how many tool calls a prompt makes, not what one answer writes, so all four are counted.
-const WEIGHT = { input: 1, write: 1.25, read: 0.1, out: 5 }
+// What one token costs relative to an uncached input token. Opus and Sonnet 5.5 and 5.6 read the cache at a twentieth of
+// the input price ($0.20 of $4, $0.10 of $2); Haiku 5.5 at a tenth, close enough for these estimates. Cache reads are most
+// of a session's tokens: effort mostly changes how many tool calls a prompt makes, not what one answer writes, so all
+// four are counted.
+const WEIGHT = { input: 1, write: 1.25, read: 0.05, out: 5 }
 // Changing effort between two requests keeps the prompt cache on these models only. On Fable 5.1 and older Opus
-// the next request rewrote 56-100% of the cache (measured), which costs more than any effort can save.
-export const cacheSafe = (modelId: string) => /(opus|sonnet)-5-5/.test(modelId)
+// the next request rewrote 56-100% of the cache (measured), which costs more than any effort can save. On Opus 5.6 and
+// Sonnet 5.6, low to high read 23.5k tokens from the cache and rewrote 16 (measured 2026-12-21, Opus 4.8 as control).
+// A new version stays paused until it is measured and added here.
+export const cacheSafe = (modelId: string) => /(opus|sonnet)-5-[56](?!\d)/.test(modelId)
 // The accent the effort in the footer is written in: the brand violet, or Claude orange when the theme says so.
 let ACCENT = accent()
 /** Takes the theme the settings name; the accent and every drawing follow it. */
@@ -413,11 +416,11 @@ Models, cheapest first:
 - haiku: quick questions, lookups, renames, small edits in one or two files, summaries, chit-chat. It can read files and run tools; pick it for any small, well-defined task.
 - sonnet: normal coding, edits across a few files, explanations, writing.
 - opus: hard debugging, architecture, large refactors, careful reviews.
-- fable: the hardest long-horizon or research-level work.
+- fable: only when the person asks for it by name.
 
-Effort: low for quick answers, medium for normal work, high for hard problems, xhigh or max only for very hard ones.
+Effort: low for quick answers, medium for normal work, high for hard problems and for work where a mistake is costly. xhigh only when high already fell short on this task or the person asks for exhaustive work. max only when the person asks for max by name: it costs several times more than high for a small gain.
 
-Effort is relative to the model in use ("Current" names it): a stronger model needs less effort for the same task. Opus at medium does about what Sonnet does at high, and Fable is stronger again. So for one and the same task pick one step lower on Opus than on Sonnet, and lower still on Fable; on Sonnet, go one step higher for hard work than you would on Opus.
+Effort is relative to the model in use ("Current" names it): a stronger model needs less effort for the same task. Opus at low already does better than Sonnet at xhigh. So for one and the same normal task pick one step lower on Opus than on Sonnet. Hard or costly work is high on both.
 
 Judge the SCOPE and the amount of work, not whether it is code. A short message can ask for a lot: "go through my whole drive and clean it up", "review the entire repo", "migrate everything" are big, multi-step, tool-heavy tasks where mistakes are costly: never low, usually high. Low is only for answers that need no tools and no planning.
 
@@ -2693,11 +2696,11 @@ export function routeTo(verdict: ModelKey, inUse: ModelKey): ModelKey | null {
   return MODEL_RANK.indexOf(verdict) < MODEL_RANK.indexOf(inUse) ? verdict : null
 }
 
-// What one input token costs on each model, in Sonnet's price: Opus about 2x (measured: the same prompt cost 1.97x on Opus), Haiku about a third. These are the ratios
+// What one input token costs on each model, in Sonnet's price: Opus about 2x (measured: the same prompt cost 1.97x on Opus), Haiku 5.5 a quarter (its price above 100k tokens of context; a twentieth below), Fable 5.2 4x. These are the ratios
 // the savings estimate uses; they only have to be right enough to tell which side of a switch is cheaper.
-export const MODEL_PRICE: Record<ModelKey, number> = { haiku: 1 / 3, sonnet: 1, opus: 2, fable: 5 }
+export const MODEL_PRICE: Record<ModelKey, number> = { haiku: 1 / 4, sonnet: 1, opus: 2, fable: 4 }
 /**
- * Whether sending this one prompt to a cheaper model pays. The chat's context is read from the cache (a tenth of the input
+ * Whether sending this one prompt to a cheaper model pays. The chat's context is read from the cache (a twentieth of the input
  * price) where that model's cache is warm, and written to it (1.25 times) where it is cold. A switch to a cold model
  * writes the whole context first, which can cost more than staying on the chat's own warm one at a low effort.
  */

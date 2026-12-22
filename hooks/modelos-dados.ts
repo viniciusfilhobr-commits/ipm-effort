@@ -1,142 +1,143 @@
 // Dados gerados para o guia de modelos. Não edite à mão.
 const dados = {
   "versao": 1,
-  "fonte": "Artificial Analysis · Intelligence Index v5.0.1 · 15 configurações · 12 nov 2026",
+  "fonte": "Artificial Analysis · Intelligence Index v5.1 · 15 configurações · 21 dez 2026",
   "regras": [
     "Detectar a tarefa pelas palavras-chave do pedido; sem correspondência, usa a tarefa geral.",
     "Começar pelo custo-benefício: é a classe padrão.",
     "Com orçamento em US$ por tarefa, pegar a classe mais alta que caiba nele.",
+    "A classe melhor só usa o max quando ele ganha 5 pontos ou mais (60 em Elo) do degrau abaixo; senão, fica o xhigh.",
     "Se o resultado for reprovado na revisão, refazer uma vez na classe seguinte (mediano e depois melhor); sem mediano, pula direto para o melhor.",
     "Pular os modelos de armadilhas, com o motivo de cada um.",
-    "Se a tarefa envolve nomes, datas ou números e o modelo for um Opus abaixo do max, pedir revisão dos fatos."
+    "Se a tarefa envolve nomes, datas ou números e o modelo for um GPT, pedir revisão dos fatos."
   ],
   "modelos": [
     {
       "id": "gpt-low",
-      "nome": "GPT-6.1 Sol (low)",
+      "nome": "GPT-6.2 Sol (low)",
       "familia": "gpt",
       "esforco": "low",
-      "custo": 0.16,
-      "indice": 35
+      "custo": 0.22,
+      "indice": 36
     },
     {
       "id": "gpt-medium",
-      "nome": "GPT-6.1 Sol (medium)",
+      "nome": "GPT-6.2 Sol (medium)",
       "familia": "gpt",
       "esforco": "medium",
-      "custo": 0.36,
-      "indice": 46
+      "custo": 0.47,
+      "indice": 48
     },
     {
       "id": "sonnet-low",
-      "nome": "Claude Sonnet 5.5 (low)",
+      "nome": "Claude Sonnet 5.6 (low)",
       "familia": "sonnet",
       "esforco": "low",
-      "custo": 0.51,
-      "indice": 26
+      "custo": 0.56,
+      "indice": 46
     },
     {
       "id": "gpt-high",
-      "nome": "GPT-6.1 Sol (high)",
+      "nome": "GPT-6.2 Sol (high)",
       "familia": "gpt",
       "esforco": "high",
-      "custo": 0.59,
-      "indice": 50
+      "custo": 0.65,
+      "indice": 51
     },
     {
       "id": "gpt-xhigh",
-      "nome": "GPT-6.1 Sol (xhigh)",
+      "nome": "GPT-6.2 Sol (xhigh)",
       "familia": "gpt",
       "esforco": "xhigh",
-      "custo": 0.76,
+      "custo": 0.73,
       "indice": 52
     },
     {
       "id": "sonnet-medium",
-      "nome": "Claude Sonnet 5.5 (medium)",
+      "nome": "Claude Sonnet 5.6 (medium)",
       "familia": "sonnet",
       "esforco": "medium",
-      "custo": 0.78,
-      "indice": 31
-    },
-    {
-      "id": "opus-low",
-      "nome": "Claude Opus 5.5 (low)",
-      "familia": "opus",
-      "esforco": "low",
-      "custo": 0.98,
-      "indice": 35
+      "custo": 0.74,
+      "indice": 49
     },
     {
       "id": "gpt-max",
-      "nome": "GPT-6.1 Sol (max)",
+      "nome": "GPT-6.2 Sol (max)",
       "familia": "gpt",
       "esforco": "max",
-      "custo": 1.27,
-      "indice": 55
+      "custo": 1.14,
+      "indice": 54
     },
     {
       "id": "sonnet-high",
-      "nome": "Claude Sonnet 5.5 (high)",
+      "nome": "Claude Sonnet 5.6 (high)",
       "familia": "sonnet",
       "esforco": "high",
-      "custo": 1.64,
-      "indice": 42
+      "custo": 1.42,
+      "indice": 54
+    },
+    {
+      "id": "opus-low",
+      "nome": "Claude Opus 5.6 (low)",
+      "familia": "opus",
+      "esforco": "low",
+      "custo": 1.44,
+      "indice": 59
     },
     {
       "id": "opus-medium",
-      "nome": "Claude Opus 5.5 (medium)",
+      "nome": "Claude Opus 5.6 (medium)",
       "familia": "opus",
       "esforco": "medium",
-      "custo": 2.45,
-      "indice": 48
+      "custo": 1.62,
+      "indice": 59
     },
     {
       "id": "opus-high",
-      "nome": "Claude Opus 5.5 (high)",
+      "nome": "Claude Opus 5.6 (high)",
       "familia": "opus",
       "esforco": "high",
-      "custo": 3.46,
-      "indice": 52
+      "custo": 2.2,
+      "indice": 61
     },
     {
       "id": "sonnet-xhigh",
-      "nome": "Claude Sonnet 5.5 (xhigh)",
+      "nome": "Claude Sonnet 5.6 (xhigh)",
       "familia": "sonnet",
       "esforco": "xhigh",
-      "custo": 4.09,
-      "indice": 50
-    },
-    {
-      "id": "opus-xhigh",
-      "nome": "Claude Opus 5.5 (xhigh)",
-      "familia": "opus",
-      "esforco": "xhigh",
-      "custo": 6.05,
+      "custo": 2.83,
       "indice": 57
     },
     {
+      "id": "opus-xhigh",
+      "nome": "Claude Opus 5.6 (xhigh)",
+      "familia": "opus",
+      "esforco": "xhigh",
+      "custo": 3.48,
+      "indice": 62
+    },
+    {
       "id": "sonnet-max",
-      "nome": "Claude Sonnet 5.5 (max)",
+      "nome": "Claude Sonnet 5.6 (max)",
       "familia": "sonnet",
       "esforco": "max",
-      "custo": 10.02,
-      "indice": 55
+      "custo": 7.89,
+      "indice": 59
     },
     {
       "id": "opus-max",
-      "nome": "Claude Opus 5.5 (max)",
+      "nome": "Claude Opus 5.6 (max)",
       "familia": "opus",
       "esforco": "max",
-      "custo": 10.04,
-      "indice": 59
+      "custo": 11.56,
+      "indice": 65
     }
   ],
   "tarefas": [
     {
       "id": "video",
       "nome": "Vídeo feito em código",
-      "teste": "Code2Video-AA (Elo)",
+      "teste": "Code2Video-AA (sem nota dos 5.6)",
       "palavras": [
         "remotion",
         "vinheta",
@@ -152,18 +153,16 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "gpt-max",
-          "nota": "1369"
+          "modelo": "sonnet-medium"
         },
         "mediano": {
-          "modelo": "opus-xhigh",
-          "nota": "empata com o max em terminal, 1 ponto atrás em imagem, 40% mais barato"
+          "modelo": "opus-low"
         },
         "melhor": {
-          "modelo": "opus-max",
-          "nota": "1536"
+          "modelo": "opus-high"
         }
-      }
+      },
+      "observacao": "O teste de vídeo em código ainda não mediu os 5.6: a escolha segue as notas de programação e o índice geral."
     },
     {
       "id": "programacao",
@@ -184,20 +183,20 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "gpt-max",
-          "nota": "41%"
+          "modelo": "sonnet-medium",
+          "nota": "48%"
         },
         "mediano": null,
         "melhor": {
-          "modelo": "opus-max",
-          "nota": "46%"
+          "modelo": "opus-low",
+          "nota": "54%, igual ou acima dos níveis mais altos"
         }
       }
     },
     {
       "id": "terminal",
       "nome": "Automação no terminal (FFmpeg, scripts)",
-      "teste": "Terminal-Bench 4.0",
+      "teste": "Terminal-Bench 4.1",
       "palavras": [
         "ffmpeg",
         "terminal",
@@ -211,13 +210,16 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "gpt-max",
-          "nota": "56%"
+          "modelo": "gpt-high",
+          "nota": "58%"
         },
-        "mediano": null,
+        "mediano": {
+          "modelo": "opus-low",
+          "nota": "65%"
+        },
         "melhor": {
-          "modelo": "sonnet-max",
-          "nota": "64%"
+          "modelo": "opus-xhigh",
+          "nota": "69%"
         }
       }
     },
@@ -240,20 +242,23 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "gpt-xhigh",
-          "nota": "67%"
+          "modelo": "sonnet-low",
+          "nota": "74%"
         },
-        "mediano": null,
+        "mediano": {
+          "modelo": "opus-medium",
+          "nota": "82%"
+        },
         "melhor": {
-          "modelo": "sonnet-max",
-          "nota": "72%"
+          "modelo": "opus-max",
+          "nota": "92%"
         }
       }
     },
     {
       "id": "imagem",
       "nome": "Leitura de imagem e frames",
-      "teste": "MMMU-Pro",
+      "teste": "MMMU-Pro (sem nota dos 5.6)",
       "palavras": [
         "imagem",
         "foto",
@@ -268,15 +273,16 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "gpt-low",
-          "nota": "83%"
+          "modelo": "sonnet-medium"
         },
-        "mediano": null,
+        "mediano": {
+          "modelo": "opus-low"
+        },
         "melhor": {
-          "modelo": "opus-max",
-          "nota": "88%"
+          "modelo": "opus-high"
         }
-      }
+      },
+      "observacao": "O teste de leitura de imagem ainda não mediu os 5.6: a escolha segue o índice geral."
     },
     {
       "id": "escritorio",
@@ -296,13 +302,16 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "gpt-max",
-          "nota": "1608"
+          "modelo": "sonnet-medium",
+          "nota": "1609"
         },
-        "mediano": null,
+        "mediano": {
+          "modelo": "sonnet-high",
+          "nota": "1709"
+        },
         "melhor": {
-          "modelo": "opus-max",
-          "nota": "1866"
+          "modelo": "sonnet-xhigh",
+          "nota": "1751"
         }
       }
     },
@@ -322,13 +331,16 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "sonnet-high",
-          "nota": "1634"
+          "modelo": "gpt-xhigh",
+          "nota": "1571"
         },
-        "mediano": null,
+        "mediano": {
+          "modelo": "opus-medium",
+          "nota": "1647"
+        },
         "melhor": {
-          "modelo": "sonnet-max",
-          "nota": "1816"
+          "modelo": "opus-xhigh",
+          "nota": "1702"
         }
       }
     },
@@ -343,20 +355,20 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "gpt-high",
-          "nota": "32%"
+          "modelo": "gpt-low",
+          "nota": "40%"
         },
         "mediano": null,
         "melhor": {
-          "modelo": "gpt-high",
-          "nota": "32%"
+          "modelo": "gpt-xhigh",
+          "nota": "45%"
         }
       }
     },
     {
       "id": "conhecimento",
       "nome": "Conhecimento sem inventar",
-      "teste": "AA-Omniscience (nota líquida)",
+      "teste": "AA-Omniscience v1.1 (nota líquida)",
       "palavras": [
         "fatos",
         "quando foi",
@@ -368,20 +380,23 @@ const dados = {
       ],
       "classes": {
         "custoBeneficio": {
-          "modelo": "gpt-xhigh",
-          "nota": "42"
+          "modelo": "sonnet-low",
+          "nota": "56"
         },
-        "mediano": null,
+        "mediano": {
+          "modelo": "opus-low",
+          "nota": "65"
+        },
         "melhor": {
-          "modelo": "opus-max",
-          "nota": "48"
+          "modelo": "opus-xhigh",
+          "nota": "67"
         }
       }
     },
     {
       "id": "escrita",
       "nome": "Escrita expressiva",
-      "teste": "escrita expressiva (nota de 100)",
+      "teste": "escrita expressiva (sem nota dos 5.6)",
       "palavras": [
         "roteiro",
         "copy",
@@ -397,16 +412,15 @@ const dados = {
         "custoBeneficio": null,
         "mediano": null,
         "melhor": {
-          "modelo": "opus-max",
-          "nota": "90 de 100, contra 73 do Sonnet max e 53 do GPT Sol max"
+          "modelo": "opus-high"
         }
       },
-      "observacao": "O teste não mediu as versões mais baratas: sem custo-benefício nem mediano, vai direto para o melhor. Em roteiro com nomes, datas e números, confira os fatos."
+      "observacao": "O teste de escrita ainda não mediu os 5.6; na versão 5.5 o Opus foi o melhor. Em roteiro com nomes, datas e números, confira os fatos."
     },
     {
       "id": "geral",
       "nome": "Uso geral",
-      "teste": "Intelligence Index v5.0.1",
+      "teste": "Intelligence Index v5.1",
       "palavras": [],
       "classes": {
         "custoBeneficio": {
@@ -414,12 +428,12 @@ const dados = {
           "nota": "índice 52"
         },
         "mediano": {
-          "modelo": "gpt-max",
-          "nota": "índice 55"
+          "modelo": "opus-low",
+          "nota": "índice 59"
         },
         "melhor": {
-          "modelo": "opus-max",
-          "nota": "índice 59"
+          "modelo": "opus-xhigh",
+          "nota": "índice 62"
         }
       }
     }
@@ -427,50 +441,63 @@ const dados = {
   "armadilhas": [
     {
       "modelos": [
-        "sonnet-max"
+        "opus-max"
       ],
       "tarefas": [
-        "video"
+        "video",
+        "programacao",
+        "terminal",
+        "imagem",
+        "escritorio",
+        "relatorios",
+        "pdf",
+        "conhecimento",
+        "escrita",
+        "geral"
       ],
-      "motivo": "custa o mesmo que o Opus 5.5 (max) e tem nota de vídeo menor (1443 contra 1536); só compensa se o trabalho for quase todo automação no terminal"
+      "motivo": "índice 65 contra 62 do xhigh, por 3 vezes o custo (US$ 11,56 contra US$ 3,48)"
     },
     {
       "modelos": [
-        "opus-high"
+        "sonnet-max"
       ],
       "tarefas": [],
-      "motivo": "empata com o GPT-6.1 Sol (max) em terminal e imagem, custando quase 3 vezes mais"
+      "motivo": "índice 59, o mesmo do Opus 5.6 (low), que custa 5 vezes menos"
     },
     {
       "modelos": [
-        "sonnet-low",
-        "sonnet-medium"
-      ],
-      "tarefas": [],
-      "motivo": "índices 26 e 31, abaixo do GPT-6.1 Sol (low), que tem 35 e é o mais barato da lista"
-    },
-    {
-      "modelos": [
-        "opus-low",
-        "opus-medium",
+        "sonnet-high",
         "sonnet-xhigh"
       ],
-      "tarefas": [],
-      "motivo": "o GPT-6.1 Sol (medium e high) entrega índice igual ou maior por uma fração do custo"
+      "tarefas": [
+        "video",
+        "programacao",
+        "terminal",
+        "fluxos",
+        "imagem",
+        "relatorios",
+        "pdf",
+        "conhecimento",
+        "escrita",
+        "geral"
+      ],
+      "motivo": "o Opus 5.6 (low) tem índice 59, contra 54 e 57, pelo preço do Sonnet em high (US$ 1,44 contra US$ 1,42)"
     }
   ],
   "avisoFatos": {
     "modelos": [
-      "opus-low",
-      "opus-medium",
-      "opus-high",
-      "opus-xhigh"
+      "gpt-low",
+      "gpt-medium",
+      "gpt-high",
+      "gpt-xhigh",
+      "gpt-max"
     ],
     "tarefas": [
       "conhecimento",
-      "escrita"
+      "escrita",
+      "relatorios"
     ],
-    "motivo": "o Opus abaixo do max é o que mais sabe, mas o que mais inventa quando não sabe (taxa de não alucinação entre 33% e 36%); revise nomes, datas e números ou use o Sonnet 5.5 (max), que teve 57%"
+    "motivo": "quando não sabe, inventa em 55% a 66% das vezes (o Opus 5.6 fica entre 31% e 36%); revise nomes, datas e números"
   }
 } as const
 export default dados
